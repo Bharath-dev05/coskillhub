@@ -1,0 +1,36 @@
+<template>
+  <template if:true={isAuthenticatedUser}>
+    <nav class="top-nav">
+      <div class="nav-container">
+        <div class="brand-box" onclick={handleNavHome}>
+          <div class="logo-icon">CO</div>
+          <div class="brand-text">
+            <span class="brand-name">CO SKILL HUB</span>
+            <span class="brand-sub">LEARNING PLATFORM</span>
+          </div>
+        </div>
+
+        <div class="nav-links">
+          <button class={homeClass} onclick={handleNavHome}>Home</button>
+          <button class={coursesClass} onclick={handleNavCourses}>
+            Courses
+          </button>
+          <button class={myLearningClass} onclick={handleNavMyLearning}>
+            My Learning
+          </button>
+          <button class={profileClass} onclick={handleNavProfile}>
+            Profile
+          </button>
+        </div>
+
+        <div class="nav-right">
+          <div class="user-chip" onclick={handleNavProfile}>
+            <span class="avatar-circle">{userInitials}</span>
+            <span class="user-label">{learnerName}</span>
+          </div>
+          <button class="logout-btn" onclick={handleLogout}>Logout</button>
+        </div>
+      </div>
+    </nav>
+  </template>
+</template>

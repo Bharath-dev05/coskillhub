@@ -1,0 +1,434 @@
+<template>
+  <div class="player-wrapper">
+    <template if:true={isBusy}>
+      <lightning-spinner
+        alternative-text="Saving..."
+        size="medium"
+      ></lightning-spinner>
+    </template>
+
+    <div class="top-bar">
+      <button class="back-link" onclick={handleBackToCourse}>
+        <lightning-icon
+          icon-name="utility:chevronleft"
+          size="x-small"
+          alternative-text=""
+          class="button-icon"
+        ></lightning-icon>
+        Back to Course Overview
+      </button>
+    </div>
+
+    <template if:true={toastMessage}>
+      <div class={toastClass} role={toastRole}>
+        <lightning-icon
+          class="toast-icon"
+          icon-name={toastIconName}
+          size="x-small"
+          alternative-text=""
+        ></lightning-icon>
+        <span>{toastMessage}</span>
+        <button
+          class="toast-close"
+          onclick={clearAlerts}
+          aria-label="Dismiss notification"
+        >
+          <lightning-icon
+            icon-name="utility:close"
+            size="x-small"
+            alternative-text=""
+          ></lightning-icon>
+        </button>
+      </div>
+    </template>
+
+    <template if:true={isInitialLoading}>
+      <div class="initial-loading">
+        <lightning-spinner
+          alternative-text="Loading module content..."
+          size="large"
+        ></lightning-spinner>
+      </div>
+    </template>
+
+    <template if:false={isInitialLoading}>
+      <div class="player-layout">
+        <aside class="sidebar-panel">
+          <h3 class="sidebar-heading">Modules</h3>
+          <template for:each={sidebarModules} for:item="module">
+            <div
+              key={module.id}
+              class={module.rowClass}
+              data-id={module.id}
+              onclick={handleSwitchModule}
+            >
+              <span class="mod-circle">
+                <template if:true={module.isDone}>
+                  <lightning-icon
+                    icon-name={module.statusIconName}
+                    size="x-small"
+                    alternative-text="Completed"
+                    class="status-icon"
+                  ></lightning-icon>
+                </template>
+                <template if:false={module.isDone}> {module.order} </template>
+              </span>
+              <div class="mod-info">
+                <strong>{module.name}</strong>
+                <span>{module.duration} mins</span>
+              </div>
+            </div>
+          </template>
+        </aside>
+
+        <main class="content-panel">
+          <template if:true={currentModule}>
+            <article class="lesson-card">
+              <div class="lesson-head">
+                <div>
+                  <span class="mod-eyebrow">MODULE {currentModule.order}</span>
+                  <h1>{currentModule.name}</h1>
+                  <p class="lesson-summary">{currentModule.description}</p>
+                </div>
+                <button
+                  class={completeButtonClass}
+                  disabled={disableCompleteButton}
+                  onclick={handleMarkComplete}
+                >
+                  <template if:true={isCurrentModuleCompleted}>
+                    Mark as Incomplete
+                  </template>
+                  <template if:false={isCurrentModuleCompleted}>
+                    Mark as Complete
+                  </template>
+                </button>
+              </div>
+
+              <template if:true={topVideoEmbedUrl}>
+                <div class="video-container">
+                  <iframe
+                    src={topVideoEmbedUrl}
+                    title={currentModule.name}
+                    frameborder="0"
+                    allow="
+                      accelerometer;
+                      autoplay;
+                      clipboard-write;
+                      encrypted-media;
+                      gyroscope;
+                      picture-in-picture;
+                      web-share;
+                    "
+                    allowfullscreen
+                  ></iframe>
+                </div>
+              </template>
+
+              <div class="lesson-body">
+                <template for:each={lessonContentBlocks} for:item="block">
+                  <template if:true={block.isText}>
+                    <div key={block.key} class="text-block">
+                      <lightning-formatted-rich-text
+                        value={block.html}
+                      ></lightning-formatted-rich-text>
+                    </div>
+                  </template>
+                  <template if:true={block.isImage}>
+                    <figure key={block.key} class="middle-figure">
+                      <img
+                        src={block.imageUrl}
+                        alt={block.caption}
+                        class="middle-img"
+                      />
+                      <template if:true={block.caption}>
+                        <figcaption class="middle-caption">
+                          {block.caption}
+                        </figcaption>
+                      </template>
+                    </figure>
+                  </template>
+                  <template if:true={block.isVideo}>
+                    <div key={block.key} class="video-container">
+                      <iframe
+                        src={block.embedUrl}
+                        title={currentModule.name}
+                        frameborder="0"
+                        allow="
+                          accelerometer;
+                          autoplay;
+                          clipboard-write;
+                          encrypted-media;
+                          gyroscope;
+                          picture-in-picture;
+                          web-share;
+                        "
+                        allowfullscreen
+                      ></iframe>
+                    </div>
+                  </template>
+                </template>
+              </div>
+              <template if:true={currentModule.referenceUrl}>
+                <div class="resource-box">
+                  <a
+                    href={currentModule.referenceUrl}
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    <lightning-icon
+                      icon-name="utility:link"
+                      size="x-small"
+                      alternative-text=""
+                      class="button-icon"
+                    ></lightning-icon>
+                    Open Trailhead / Reference Resource
+                  </a>
+                </div>
+              </template>
+
+              <div class="lesson-footer">
+                <button
+                  class="nav-mod-btn"
+                  disabled={disablePrevModule}
+                  onclick={handlePrevModule}
+                >
+                  <lightning-icon
+                    icon-name="utility:chevronleft"
+                    size="x-small"
+                    alternative-text=""
+                    class="button-icon"
+                  ></lightning-icon>
+                  Previous Module
+                </button>
+                <button
+                  class="nav-mod-btn primary"
+                  disabled={disableNextModule}
+                  onclick={handleNextModule}
+                >
+                  Next Module
+                  <lightning-icon
+                    icon-name="utility:chevronright"
+                    size="x-small"
+                    alternative-text=""
+                    class="button-icon"
+                  ></lightning-icon>
+                </button>
+              </div>
+            </article>
+
+            <template if:true={isQuizLoading}>
+              <article class="quiz-card">
+                <lightning-spinner
+                  alternative-text="Loading quiz..."
+                  size="medium"
+                ></lightning-spinner>
+              </article>
+            </template>
+
+            <template if:true={hasQuiz}>
+              <article class="quiz-card">
+                <div class="quiz-header">
+                  <div>
+                    <span class="quiz-tag">MODULE ASSESSMENT</span>
+                    <h2>{quiz.name}</h2>
+                    <p>{quiz.description}</p>
+                  </div>
+                  <template if:true={latestAttempt}>
+                    <div class="score-pill">
+                      Last Score:
+                      <strong>{latestAttempt.scorePct}%</strong>
+                      ({latestAttempt.correct} Correct)
+                    </div>
+                  </template>
+                </div>
+
+                <template if:true={isQuizGrading}>
+                  <div class="grading-message" role="status">
+                    Your answers were submitted. Quiz grading is in progress.
+                  </div>
+                </template>
+
+                <template if:true={isQuizReviewVisible}>
+                  <section class="quiz-review">
+                    <div class="review-summary">
+                      <div>
+                        <h3>Your Results</h3>
+                        <p>
+                          {latestAttempt.correct} correct of
+                          {latestAttemptQuestionCount} questions
+                        </p>
+                      </div>
+                      <div class="review-score">
+                        <strong>{latestAttempt.scorePct}%</strong>
+                        <span>
+                          {latestAttempt.score} / {latestAttempt.totalPoints}
+                          points
+                        </span>
+                      </div>
+                    </div>
+                    <template if:true={latestAttempt.isPassed}>
+                      <p class="pass-status passed">
+                        You passed this assessment.
+                      </p>
+                    </template>
+                    <template if:false={latestAttempt.isPassed}>
+                      <p class="pass-status failed">
+                        You did not reach the passing score. Review your answers
+                        and try again.
+                      </p>
+                    </template>
+
+                    <template if:true={isQuizReviewLoading}>
+                      <lightning-spinner
+                        alternative-text="Loading graded answers..."
+                        size="small"
+                      ></lightning-spinner>
+                    </template>
+                    <template if:false={isQuizReviewLoading}>
+                      <template if:true={hasQuizReviewRows}>
+                        <div class="review-list">
+                          <template for:each={quizReviewRows} for:item="row">
+                            <div key={row.id} class="review-row">
+                              <div>
+                                <strong>{row.questionText}</strong>
+                                <p>Your answer: {row.answerText}</p>
+                              </div>
+                              <div class={row.resultClass}>
+                                <lightning-icon
+                                  icon-name={row.resultIcon}
+                                  size="x-small"
+                                  alternative-text={row.resultLabel}
+                                ></lightning-icon>
+                                <span>{row.resultLabel}</span>
+                                <span>{row.pointsAwarded} pts</span>
+                              </div>
+                            </div>
+                          </template>
+                        </div>
+                      </template>
+                      <template if:false={hasQuizReviewRows}>
+                        <p class="empty-review">
+                          No response details are available for this attempt.
+                        </p>
+                      </template>
+                    </template>
+                    <button
+                      class="retake-quiz-btn"
+                      onclick={handleRetakeQuiz}
+                      disabled={isBusy}
+                    >
+                      Retake Quiz
+                    </button>
+                  </section>
+                </template>
+
+                <template if:true={showQuizQuestions}>
+                  <template if:true={currentQuestion}>
+                    <div class="question-box">
+                      <span class="q-counter"
+                        >{currentQuestion.numberLabel}</span
+                      >
+                      <h3 class="q-text">{currentQuestion.text}</h3>
+                      <div class="options-stack">
+                        <template
+                          for:each={currentQuestion.options}
+                          for:item="option"
+                        >
+                          <button
+                            key={option.key}
+                            class={option.cardClass}
+                            data-key={option.key}
+                            onclick={handleSelectOption}
+                            disabled={isQuizSubmissionDisabled}
+                          >
+                            <span class="opt-letter">{option.key}</span>
+                            <span>{option.label}</span>
+                          </button>
+                        </template>
+                      </div>
+
+                      <div class="quiz-controls">
+                        <button
+                          class="q-nav-btn"
+                          disabled={isFirstQuestion}
+                          onclick={handlePrevQuestion}
+                        >
+                          Previous
+                        </button>
+                        <template if:false={isLastQuestion}>
+                          <button
+                            class="q-nav-btn primary"
+                            onclick={handleNextQuestion}
+                          >
+                            Next Question
+                            <lightning-icon
+                              icon-name="utility:chevronright"
+                              size="x-small"
+                              alternative-text=""
+                              class="button-icon"
+                            ></lightning-icon>
+                          </button>
+                        </template>
+                        <template if:true={isLastQuestion}>
+                          <button
+                            class="submit-quiz-btn"
+                            onclick={handleSubmitQuiz}
+                            disabled={isQuizSubmissionDisabled}
+                          >
+                            Submit Quiz
+                          </button>
+                        </template>
+                      </div>
+                    </div>
+                  </template>
+                </template>
+              </article>
+            </template>
+
+            <article class="notes-card">
+              <h3>My Private Notes for This Module</h3>
+              <div class="note-inputs">
+                <lightning-input
+                  label="Title"
+                  value={noteTitle}
+                  onchange={handleNoteTitle}
+                ></lightning-input>
+                <lightning-input
+                  label="Note"
+                  value={noteContent}
+                  onchange={handleNoteContent}
+                ></lightning-input>
+              </div>
+              <button
+                class="save-note-btn"
+                onclick={handleAddNote}
+                disabled={isBusy}
+              >
+                Save Note
+              </button>
+
+              <div class="saved-notes">
+                <template for:each={notes} for:item="note">
+                  <div key={note.id} class="saved-note-row">
+                    <div>
+                      <strong>{note.title}</strong>
+                      <p>{note.content}</p>
+                    </div>
+                    <button
+                      class="del-btn"
+                      data-id={note.id}
+                      onclick={handleRemoveNote}
+                      disabled={isBusy}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </template>
+              </div>
+            </article>
+          </template>
+        </main>
+      </div>
+    </template>
+  </div>
+</template>

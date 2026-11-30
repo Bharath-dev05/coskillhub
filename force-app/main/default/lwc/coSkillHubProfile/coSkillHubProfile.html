@@ -1,0 +1,70 @@
+<template>
+  <div class="prof-wrapper">
+    <template if:true={isInitialLoading}>
+      <lightning-spinner
+        alternative-text="Loading your profile..."
+        size="large"
+      ></lightning-spinner>
+    </template>
+
+    <template if:false={isInitialLoading}>
+      <template if:true={errorMessage}>
+        <p class="err-msg" role="alert">{errorMessage}</p>
+      </template>
+
+      <section class="prof-header">
+        <div>
+          <span class="prof-tag">LEARNER PROFILE • {learnerProfileName}</span>
+          <h1>{fullName}</h1>
+          <p>{email} • {phone}</p>
+        </div>
+        <button class="logout-btn" onclick={handleLogout}>Logout</button>
+      </section>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <span class="num">{totalEnrolled}</span>
+          <span class="lbl">Enrolled Courses</span>
+        </div>
+        <div class="stat-box">
+          <span class="num">{totalCompleted}</span>
+          <span class="lbl">Completed Courses</span>
+        </div>
+        <div class="stat-box">
+          <span class="num">{avgQuizScore}%</span>
+          <span class="lbl">Average Quiz Score</span>
+        </div>
+        <div class="stat-box">
+          <span class="num">{totalPoints}</span>
+          <span class="lbl">Total Points Earned</span>
+        </div>
+      </div>
+
+      <section class="history-card">
+        <h2>Quiz Attempt History</h2>
+        <template if:true={hasQuizHistory}>
+          <template for:each={quizAttempts} for:item="attempt">
+            <div key={attempt.id} class="att-row">
+              <div>
+                <strong>{attempt.name}</strong>
+                <span>Date: {attempt.date}</span>
+              </div>
+              <div class="att-right">
+                <span class="score-txt">
+                  {attempt.scorePct}% ({attempt.score} pts)
+                </span>
+                <span class={attempt.badgeClass}>{attempt.statusLabel}</span>
+              </div>
+            </div>
+          </template>
+        </template>
+        <template if:false={hasQuizHistory}>
+          <p class="empty-txt">
+            No quiz attempts recorded yet. Complete a module quiz to see your
+            scores here.
+          </p>
+        </template>
+      </section>
+    </template>
+  </div>
+</template>

@@ -1,0 +1,250 @@
+<template>
+  <div class="detail-wrapper">
+    <template if:true={isInitialLoading}>
+      <lightning-spinner
+        alternative-text="Loading course details..."
+        size="large"
+      ></lightning-spinner>
+    </template>
+
+    <template if:false={isInitialLoading}>
+      <template if:true={isBusy}>
+        <lightning-spinner
+          alternative-text="Processing..."
+          size="medium"
+        ></lightning-spinner>
+      </template>
+
+      <div class="breadcrumb-row">
+        <button class="back-btn" onclick={handleBackHome}>
+          <lightning-icon
+            icon-name="utility:chevronleft"
+            size="x-small"
+            alternative-text=""
+            class="button-icon"
+          ></lightning-icon>
+          Back to Courses
+        </button>
+      </div>
+
+      <template if:true={hasEnrolledCourses}>
+        <div class="enrolled-switcher">
+          <span class="switcher-label">My Enrolled Courses:</span>
+          <div class="switcher-pills">
+            <template for:each={enrolledCoursePills} for:item="pill">
+              <button
+                key={pill.id}
+                class={pill.cssClass}
+                data-id={pill.id}
+                onclick={handleSwitchEnrolledCourse}
+              >
+                {pill.name} ({pill.completion}%)
+              </button>
+            </template>
+          </div>
+        </div>
+      </template>
+
+      <template if:true={errorMessage}>
+        <p class="err-msg" role="alert">{errorMessage}</p>
+      </template>
+
+      <template if:true={course}>
+        <section class="course-hero">
+          <div class="hero-left">
+            <span class="cat-pill">{course.category}</span>
+            <h1 class="course-title">{course.name}</h1>
+            <p class="course-lead">{course.description}</p>
+            <div class="meta-strip">
+              <span>
+                <lightning-icon
+                  icon-name="utility:apps"
+                  size="x-small"
+                  alternative-text=""
+                  class="meta-icon"
+                ></lightning-icon>
+                {course.totalModules} Modules
+              </span>
+              <span>
+                <lightning-icon
+                  icon-name="utility:clock"
+                  size="x-small"
+                  alternative-text=""
+                  class="meta-icon"
+                ></lightning-icon>
+                {totalEstimatedMinutes} Mins Total
+              </span>
+              <span>
+                <lightning-icon
+                  icon-name="utility:success"
+                  size="x-small"
+                  alternative-text=""
+                  class="meta-icon"
+                ></lightning-icon>
+                Status: {enrollmentStatus}
+              </span>
+            </div>
+          </div>
+
+          <div class="hero-right">
+            <div class="progress-ring-card">
+              <span class="ring-label">Overall Progress</span>
+              <span class="ring-percent">{courseCompletion}%</span>
+              <lightning-progress-bar
+                value={courseCompletion}
+                size="medium"
+              ></lightning-progress-bar>
+            </div>
+          </div>
+        </section>
+
+        <div class="tabs-bar">
+          <button
+            class={detailsTabClass}
+            data-tab="details"
+            onclick={handleTabSelect}
+          >
+            1. Course Details
+          </button>
+          <button
+            class={modulesTabClass}
+            data-tab="modules"
+            onclick={handleTabSelect}
+          >
+            2. Modules ({moduleCount})
+          </button>
+          <button
+            class={notesTabClass}
+            data-tab="notes"
+            onclick={handleTabSelect}
+          >
+            3. My Notes ({courseNoteCount})
+          </button>
+        </div>
+
+        <template if:true={isDetailsTab}>
+          <div class="tab-panel">
+            <div class="panel-card">
+              <h2>What You'll Learn — Learning Objectives</h2>
+              <p class="body-copy">
+                <lightning-formatted-text
+                  value={course.objectives}
+                ></lightning-formatted-text>
+              </p>
+            </div>
+          </div>
+        </template>
+
+        <template if:true={isModulesTab}>
+          <div class="tab-panel">
+            <template for:each={enrichedModules} for:item="mod">
+              <div key={mod.id} class="module-row-card">
+                <div class="mod-left">
+                  <span class="mod-num">Module {mod.order}</span>
+                  <h3>{mod.name}</h3>
+                  <p>{mod.description}</p>
+                  <span class="mod-time">
+                    <lightning-icon
+                      icon-name="utility:clock"
+                      size="x-small"
+                      alternative-text=""
+                      class="meta-icon"
+                    ></lightning-icon>
+                    {mod.duration} mins
+                  </span>
+                </div>
+                <div class="mod-right">
+                  <span class={mod.badgeClass}>{mod.status}</span>
+                  <button
+                    class="start-mod-btn"
+                    data-id={mod.id}
+                    onclick={handleOpenModule}
+                  >
+                    {mod.actionLabel}
+                    <lightning-icon
+                      icon-name="utility:chevronright"
+                      size="x-small"
+                      alternative-text=""
+                      class="button-icon"
+                    ></lightning-icon>
+                  </button>
+                </div>
+              </div>
+            </template>
+          </div>
+        </template>
+
+        <template if:true={isNotesTab}>
+          <div class="tab-panel">
+            <div class="panel-card slds-m-bottom_medium">
+              <h2>Add / Edit Personal Note</h2>
+              <div class="note-form-grid">
+                <lightning-combobox
+                  label="Select Module"
+                  value={selectedModuleIdForNote}
+                  options={moduleOptions}
+                  onchange={handleNoteModuleChange}
+                ></lightning-combobox>
+                <lightning-input
+                  label="Note Title"
+                  value={noteTitle}
+                  onchange={handleNoteTitleChange}
+                ></lightning-input>
+              </div>
+              <lightning-textarea
+                label="Note Content"
+                value={noteContent}
+                onchange={handleNoteContentChange}
+                class="slds-m-top_small"
+              ></lightning-textarea>
+              <div class="form-actions">
+                <button
+                  class="save-note-btn"
+                  onclick={handleSaveNote}
+                  disabled={isBusy}
+                >
+                  {noteSaveLabel}
+                </button>
+                <template if:true={editingNoteId}>
+                  <button class="cancel-btn" onclick={handleCancelEdit}>
+                    Cancel
+                  </button>
+                </template>
+              </div>
+            </div>
+
+            <div class="notes-list">
+              <template for:each={courseNotes} for:item="note">
+                <div key={note.id} class="note-card">
+                  <div class="note-head">
+                    <div>
+                      <span class="note-mod-tag"> {note.moduleName} </span>
+                      <h4>{note.title}</h4>
+                    </div>
+                    <div class="note-btns">
+                      <button
+                        class="icon-link"
+                        data-id={note.id}
+                        onclick={handleEditNote}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        class="icon-link danger"
+                        data-id={note.id}
+                        onclick={handleDeleteNote}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                  <p>{note.content}</p>
+                </div>
+              </template>
+            </div>
+          </div>
+        </template>
+      </template>
+    </template>
+  </div>
+</template>

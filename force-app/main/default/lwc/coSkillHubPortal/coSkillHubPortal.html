@@ -1,0 +1,230 @@
+<template>
+  <div class="slds-p-around_large">
+    <template if:true={isInitialLoading}>
+      <lightning-spinner
+        alternative-text="Loading your learning portal..."
+        size="large"
+      ></lightning-spinner>
+    </template>
+
+    <template if:false={isInitialLoading}>
+      <template if:true={isBusy}>
+        <lightning-spinner
+          alternative-text="Saving..."
+          size="medium"
+        ></lightning-spinner>
+      </template>
+
+      <template if:true={errorMessage}>
+        <div
+          class="slds-notify slds-notify_alert slds-alert_error slds-m-bottom_medium"
+          role="alert"
+        >
+          {errorMessage}
+        </div>
+      </template>
+
+      <template if:true={selectedCourse}>
+        <div
+          class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-m-bottom_medium"
+        >
+          <lightning-button
+            label="Back to My Courses"
+            icon-name="utility:chevronleft"
+            icon-position="left"
+            onclick={handleBackToCatalog}
+          ></lightning-button>
+          <template if:true={activeEnrollment}>
+            <span class="slds-badge slds-theme_success">
+              Course Progress: {activeEnrollment.completion}%
+            </span>
+          </template>
+        </div>
+
+        <template if:true={isCourseContentLoading}>
+          <lightning-spinner
+            alternative-text="Loading course modules..."
+            size="medium"
+          ></lightning-spinner>
+        </template>
+
+        <template if:false={isCourseContentLoading}>
+          <div class="slds-grid slds-wrap slds-gutters">
+            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3">
+              <div class="slds-card slds-p-around_medium">
+                <h2 class="slds-text-heading_small slds-m-bottom_small">
+                  {selectedCourse.name} — Modules
+                </h2>
+                <template for:each={enrichedModules} for:item="mod">
+                  <div
+                    key={mod.id}
+                    class={mod.itemClass}
+                    data-id={mod.id}
+                    onclick={handleSelectModule}
+                    style="cursor: pointer"
+                  >
+                    <div class="slds-grid slds-grid_align-spread">
+                      <strong>{mod.order}. {mod.name}</strong>
+                      <span class="slds-badge"> {mod.badgeLabel} </span>
+                    </div>
+                    <p class="slds-text-body_small slds-text-color_weak">
+                      {mod.duration} mins
+                    </p>
+                  </div>
+                </template>
+              </div>
+            </div>
+
+            <div class="slds-col slds-size_1-of-1 slds-medium-size_2-of-3">
+              <template if:true={selectedModule}>
+                <article
+                  class="slds-card slds-p-around_large slds-m-bottom_medium"
+                >
+                  <div
+                    class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-m-bottom_medium"
+                  >
+                    <h1 class="slds-text-heading_medium">
+                      {selectedModule.name}
+                    </h1>
+                    <lightning-button
+                      label="Mark Module Completed"
+                      variant="brand"
+                      disabled={isCurrentModuleCompleted}
+                      onclick={handleCompleteModule}
+                    ></lightning-button>
+                  </div>
+
+                  <p class="slds-m-bottom_medium">
+                    <lightning-formatted-text
+                      value={selectedModule.content}
+                    ></lightning-formatted-text>
+                  </p>
+
+                  <template if:true={selectedModule.referenceUrl}>
+                    <p class="slds-m-top_small">
+                      <a
+                        href={selectedModule.referenceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Open Reference Resource
+                      </a>
+                    </p>
+                  </template>
+                </article>
+
+                <article class="slds-card slds-p-around_medium">
+                  <h3 class="slds-text-heading_small slds-m-bottom_small">
+                    My Module Notes
+                  </h3>
+                  <div class="slds-grid slds-gutters slds-m-bottom_small">
+                    <div class="slds-col slds-size_1-of-3">
+                      <lightning-input
+                        label="Note Title"
+                        value={newNoteTitle}
+                        onchange={handleNoteTitleChange}
+                      ></lightning-input>
+                    </div>
+                    <div class="slds-col slds-size_2-of-3">
+                      <lightning-input
+                        label="Note Content"
+                        value={newNoteContent}
+                        onchange={handleNoteContentChange}
+                      ></lightning-input>
+                    </div>
+                  </div>
+                  <lightning-button
+                    label="Save Note"
+                    variant="neutral"
+                    onclick={handleSaveNote}
+                  ></lightning-button>
+
+                  <div class="slds-m-top_medium">
+                    <template for:each={notesList} for:item="note">
+                      <div
+                        key={note.id}
+                        class="slds-box slds-m-bottom_x-small slds-grid slds-grid_align-spread"
+                      >
+                        <div>
+                          <strong>{note.title}</strong>
+                          <p>{note.content}</p>
+                        </div>
+                        <lightning-button-icon
+                          icon-name="utility:delete"
+                          alternative-text="Delete"
+                          data-id={note.id}
+                          onclick={handleDeleteNote}
+                        ></lightning-button-icon>
+                      </div>
+                    </template>
+                  </div>
+                </article>
+              </template>
+            </div>
+          </div>
+        </template>
+      </template>
+
+      <template if:false={selectedCourse}>
+        <div
+          class="slds-grid slds-wrap slds-grid_align-spread slds-grid_vertical-align-center slds-m-bottom_medium"
+        >
+          <h1 class="slds-text-heading_large">
+            CO SKILL HUB — Learning Catalog
+          </h1>
+          <div class="slds-button-group" role="group">
+            <template for:each={categoryOptions} for:item="cat">
+              <lightning-button
+                key={cat.value}
+                label={cat.label}
+                variant={cat.variant}
+                data-category={cat.value}
+                onclick={handleCategoryFilter}
+              ></lightning-button>
+            </template>
+          </div>
+        </div>
+
+        <div class="slds-grid slds-wrap slds-gutters">
+          <template for:each={enrichedCourses} for:item="course">
+            <div
+              key={course.id}
+              class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3 slds-p-bottom_medium"
+            >
+              <article
+                class="slds-card slds-p-around_medium slds-grid slds-grid_vertical"
+                style="height: 100%"
+              >
+                <div class="slds-m-bottom_x-small">
+                  <span class="slds-badge slds-theme_inverse">
+                    {course.categoryLabel}
+                  </span>
+                </div>
+                <h2 class="slds-text-heading_small slds-m-bottom_x-small">
+                  {course.name}
+                </h2>
+                <p
+                  class="slds-text-body_regular slds-m-bottom_medium slds-col_bump-bottom"
+                >
+                  {course.description}
+                </p>
+                <div class="slds-m-bottom_small">
+                  <lightning-progress-bar
+                    value={course.progressPercent}
+                    size="small"
+                  ></lightning-progress-bar>
+                </div>
+                <lightning-button
+                  label={course.buttonLabel}
+                  variant="brand"
+                  data-id={course.id}
+                  onclick={handleOpenCourse}
+                ></lightning-button>
+              </article>
+            </div>
+          </template>
+        </div>
+      </template>
+    </template>
+  </div>
+</template>

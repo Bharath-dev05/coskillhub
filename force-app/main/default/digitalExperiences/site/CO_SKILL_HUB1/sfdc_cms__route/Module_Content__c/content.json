@@ -1,0 +1,12 @@
+{
+  "type" : "sfdc_cms__route",
+  "title" : "Module Content",
+  "contentBody" : {
+    "activeViewId" : "Module_Content",
+    "configurationTags" : [ ],
+    "pageAccess" : "UseParent",
+    "routeType" : "custom-module",
+    "urlPrefix" : "module"
+  },
+  "urlName" : "module-content"
+}

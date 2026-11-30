@@ -1,0 +1,33 @@
+:host {
+  display: block;
+  background: #f3f8ff;
+  color: #111827;
+  font-family: var(--co-skill-hub-font-family, "Roboto", Arial, sans-serif);
+}
+
+.slds-card {
+  border: 1px solid #dceaff;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(30, 64, 120, 0.06);
+}
+
+.slds-badge {
+  border-radius: 999px;
+}
+
+a {
+  color: #2563eb;
+  transition: color 180ms ease;
+}
+
+a:hover {
+  color: #1d4ed8;
+}
+
+lightning-button {
+  --slds-c-button-radius-border: 999px;
+  --slds-c-button-brand-color-background: #2563eb;
+  --slds-c-button-brand-color-border: #2563eb;
+  --slds-c-button-brand-color-background-hover: #1d4ed8;
+  --slds-c-button-brand-color-border-hover: #1d4ed8;
+}

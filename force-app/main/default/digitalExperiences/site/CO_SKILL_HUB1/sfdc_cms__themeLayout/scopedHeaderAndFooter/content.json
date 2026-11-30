@@ -1,0 +1,88 @@
+{
+  "type" : "sfdc_cms__themeLayout",
+  "title" : "Scoped Header and Footer",
+  "contentBody" : {
+    "component" : {
+      "attributes" : {
+        "hideThemeFooter" : false,
+        "showThemeFooterAtBottom" : true,
+        "stickyThemeHeader" : false
+      },
+      "children" : [ {
+        "children" : [ {
+          "attributes" : {
+            "backgroundImageConfig" : "",
+            "backgroundImageOverlay" : "rgba(0,0,0,0)",
+            "componentSpacerSize" : "",
+            "layoutDirectionDesktop" : "row",
+            "layoutDirectionMobile" : "column",
+            "layoutDirectionTablet" : "column",
+            "maxContentWidth" : "",
+            "sectionColumnGutterWidth" : "",
+            "sectionConfig" : "{\"UUID\":\"4367a1bb-d5b5-4f02-b763-78e1c082bbfb\",\"columns\":[{\"UUID\":\"bb743938-a30f-48e3-a658-2bee5d106df4\",\"columnName\":\"Column 1\",\"columnKey\":\"headerSection\",\"columnWidth\":\"12\",\"seedComponents\":null}]}",
+            "sectionMinHeight" : "",
+            "sectionVerticalAlign" : "flex-start"
+          },
+          "children" : [ {
+            "children" : [ {
+              "attributes" : { },
+              "definition" : "c:coSkillHubNavbar",
+              "id" : "6857facb-29c2-4d45-a98f-29a9bec3144f",
+              "type" : "component"
+            } ],
+            "id" : "bb743938-a30f-48e3-a658-2bee5d106df4",
+            "name" : "headerSection",
+            "title" : "Theme Header",
+            "type" : "region"
+          } ],
+          "definition" : "community_layout:section",
+          "id" : "4367a1bb-d5b5-4f02-b763-78e1c082bbfb",
+          "type" : "component"
+        } ],
+        "id" : "bba1aa47-b893-468f-b45a-c8ce1c91789c",
+        "name" : "header",
+        "title" : "Theme Header",
+        "type" : "region"
+      }, {
+        "children" : [ {
+          "attributes" : {
+            "backgroundImageConfig" : "",
+            "backgroundImageOverlay" : "rgba(0,0,0,0)",
+            "componentSpacerSize" : "",
+            "layoutDirectionDesktop" : "row",
+            "layoutDirectionMobile" : "column",
+            "layoutDirectionTablet" : "column",
+            "maxContentWidth" : "",
+            "sectionColumnGutterWidth" : "",
+            "sectionConfig" : "{\"UUID\":\"52d16c95-e5b9-43fc-9b4e-69b2ebfbea5e\",\"columns\":[{\"UUID\":\"3249af25-c3f9-4f41-b69f-c84cf04b47f6\",\"columnName\":\"Column 1\",\"columnKey\":\"footerSection\",\"columnWidth\":\"12\",\"seedComponents\":null}]}",
+            "sectionMinHeight" : "",
+            "sectionVerticalAlign" : "flex-start"
+          },
+          "children" : [ {
+            "children" : [ {
+              "attributes" : { },
+              "definition" : "c:coSkillHubFooter",
+              "id" : "08293f59-8364-46d9-b890-b4f95261be5c",
+              "type" : "component"
+            } ],
+            "id" : "3249af25-c3f9-4f41-b69f-c84cf04b47f6",
+            "name" : "footerSection",
+            "title" : "Theme Footer",
+            "type" : "region"
+          } ],
+          "definition" : "community_layout:section",
+          "id" : "52d16c95-e5b9-43fc-9b4e-69b2ebfbea5e",
+          "type" : "component"
+        } ],
+        "id" : "ce271ecc-adfd-4ecc-9ece-1994877f4fc5",
+        "name" : "footer",
+        "title" : "Theme Footer",
+        "type" : "region"
+      } ],
+      "definition" : "community_byo:scopedHeaderAndFooter",
+      "id" : "02082df3-a1eb-4942-b692-d067e407c7f7",
+      "type" : "component"
+    }
+  },
+  "urlName" : "scoped-header-and-footer"
+}

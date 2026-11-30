@@ -1,0 +1,91 @@
+<template>
+  <div class="ml-wrapper">
+    <template if:true={isInitialLoading}>
+      <lightning-spinner
+        alternative-text="Loading your learning..."
+        size="large"
+      ></lightning-spinner>
+    </template>
+
+    <template if:false={isInitialLoading}>
+      <section class="ml-hero">
+        <h1>My Learning</h1>
+        <p>
+          Track all your enrolled courses, module progress, and completed
+          tracks.
+        </p>
+      </section>
+
+      <template if:true={errorMessage}>
+        <p class="err-msg" role="alert">{errorMessage}</p>
+      </template>
+
+      <div class="filter-bar">
+        <button class={allTabClass} data-filter="ALL" onclick={handleFilter}>
+          All Enrolled ({allEnrolledCards.length})
+        </button>
+        <button
+          class={progTabClass}
+          data-filter="IN_PROGRESS"
+          onclick={handleFilter}
+        >
+          In Progress
+        </button>
+        <button
+          class={doneTabClass}
+          data-filter="COMPLETED"
+          onclick={handleFilter}
+        >
+          Completed
+        </button>
+      </div>
+
+      <template if:true={hasCourses}>
+        <div class="ml-grid">
+          <template for:each={filteredCards} for:item="card">
+            <div key={card.enrollmentId} class="ml-card">
+              <div class="ml-top">
+                <span class="cat-pill">{card.category}</span>
+                <span class={card.badgeClass}>{card.statusLabel}</span>
+              </div>
+              <h3>{card.name}</h3>
+              <p class="desc">{card.description}</p>
+              <p class="meta">
+                Enrolled: {card.enrolledDate} • {card.moduleSummary}
+              </p>
+              <div class="bar-bg">
+                <div class="bar-fill" style={card.barStyle}></div>
+              </div>
+              <div class="ml-foot">
+                <span class="pct">{card.completion}% Complete</span>
+                <button
+                  class="cont-btn"
+                  data-id={card.id}
+                  onclick={handleOpenCourse}
+                >
+                  Continue Learning
+                  <lightning-icon
+                    icon-name="utility:chevronright"
+                    size="x-small"
+                    alternative-text=""
+                    class="button-icon"
+                  ></lightning-icon>
+                </button>
+              </div>
+            </div>
+          </template>
+        </div>
+      </template>
+
+      <template if:false={hasCourses}>
+        <div class="empty-box">
+          <h3>No courses in this view yet</h3>
+          <p>Explore the catalog to enroll in your next course.</p>
+          <button class="cont-btn" onclick={handleGoCatalog}>
+            Browse Courses
+          </button>
+        </div>
+      </template>
+    </template>
+  </div>
+</template>

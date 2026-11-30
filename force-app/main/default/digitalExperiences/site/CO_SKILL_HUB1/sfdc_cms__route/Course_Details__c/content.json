@@ -1,0 +1,12 @@
+{
+  "type" : "sfdc_cms__route",
+  "title" : "Course Details",
+  "contentBody" : {
+    "activeViewId" : "Course_Details",
+    "configurationTags" : [ ],
+    "pageAccess" : "UseParent",
+    "routeType" : "custom-course",
+    "urlPrefix" : "course"
+  },
+  "urlName" : "course-details"
+}
