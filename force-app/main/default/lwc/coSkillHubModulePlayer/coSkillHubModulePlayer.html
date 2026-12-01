@@ -1,10 +1,10 @@
 <template>
   <div class="player-wrapper">
     <template if:true={isBusy}>
-      <lightning-spinner
-        alternative-text="Saving..."
-        size="medium"
-      ></lightning-spinner>
+      <div class="action-loading" role="status" aria-live="polite">
+        <span class="action-loader" aria-hidden="true"></span>
+        <span>{busyLabel}</span>
+      </div>
     </template>
 
     <div class="top-bar">
@@ -43,11 +43,15 @@
     </template>
 
     <template if:true={isInitialLoading}>
-      <div class="initial-loading">
-        <lightning-spinner
-          alternative-text="Loading module content..."
-          size="large"
-        ></lightning-spinner>
+      <div class="initial-loading" role="status" aria-live="polite">
+        <div class="loading-emblem" aria-hidden="true">
+          <span class="loading-emblem-ring"></span>
+          <span class="loading-emblem-center">CO</span>
+        </div>
+        <p class="loading-title">Preparing your lesson</p>
+        <span class="loading-subtitle">
+          Loading your learning materials and progress
+        </span>
       </div>
     </template>
 
@@ -95,12 +99,7 @@
                   disabled={disableCompleteButton}
                   onclick={handleMarkComplete}
                 >
-                  <template if:true={isCurrentModuleCompleted}>
-                    Mark as Incomplete
-                  </template>
-                  <template if:false={isCurrentModuleCompleted}>
-                    Mark as Complete
-                  </template>
+                  {completeButtonLabel}
                 </button>
               </div>
 
@@ -217,11 +216,9 @@
             </article>
 
             <template if:true={isQuizLoading}>
-              <article class="quiz-card">
-                <lightning-spinner
-                  alternative-text="Loading quiz..."
-                  size="medium"
-                ></lightning-spinner>
+              <article class="quiz-card quiz-loading" role="status">
+                <span class="action-loader" aria-hidden="true"></span>
+                <span>Preparing your assessment...</span>
               </article>
             </template>
 
@@ -234,17 +231,29 @@
                     <p>{quiz.description}</p>
                   </div>
                   <template if:true={latestAttempt}>
-                    <div class="score-pill">
-                      Last Score:
-                      <strong>{latestAttempt.scorePct}%</strong>
-                      ({latestAttempt.correct} Correct)
-                    </div>
+                    <template if:true={isQuizReviewVisible}>
+                      <div class="score-pill">
+                        Last Score:
+                        <strong>{latestAttempt.scorePct}%</strong>
+                        ({latestAttempt.correct} Correct)
+                      </div>
+                    </template>
                   </template>
                 </div>
 
+                <template if:true={quizAttemptsLoadFailed}>
+                  <div class="grading-message error" role="alert">
+                    We could not verify whether this quiz was already submitted.
+                    Quiz submission is disabled; refresh the page or contact
+                    your administrator.
+                  </div>
+                </template>
+
                 <template if:true={isQuizGrading}>
                   <div class="grading-message" role="status">
-                    Your answers were submitted. Quiz grading is in progress.
+                    This quiz has already been submitted and is locked while
+                    grading finishes. Your answers and correct answers will
+                    appear here when grading is complete.
                   </div>
                 </template>
 
@@ -274,15 +283,15 @@
                     <template if:false={latestAttempt.isPassed}>
                       <p class="pass-status failed">
                         You did not reach the passing score. Review your answers
-                        and try again.
+                        and the correct answers below.
                       </p>
                     </template>
 
                     <template if:true={isQuizReviewLoading}>
-                      <lightning-spinner
-                        alternative-text="Loading graded answers..."
-                        size="small"
-                      ></lightning-spinner>
+                      <div class="review-loading" role="status">
+                        <span class="action-loader" aria-hidden="true"></span>
+                        <span>Loading your answer review...</span>
+                      </div>
                     </template>
                     <template if:false={isQuizReviewLoading}>
                       <template if:true={hasQuizReviewRows}>
@@ -292,6 +301,7 @@
                               <div>
                                 <strong>{row.questionText}</strong>
                                 <p>Your answer: {row.answerText}</p>
+                                <p>Correct answer: {row.correctAnswerText}</p>
                               </div>
                               <div class={row.resultClass}>
                                 <lightning-icon
@@ -312,13 +322,6 @@
                         </p>
                       </template>
                     </template>
-                    <button
-                      class="retake-quiz-btn"
-                      onclick={handleRetakeQuiz}
-                      disabled={isBusy}
-                    >
-                      Retake Quiz
-                    </button>
                   </section>
                 </template>
 
@@ -375,7 +378,7 @@
                             onclick={handleSubmitQuiz}
                             disabled={isQuizSubmissionDisabled}
                           >
-                            Submit Quiz
+                            {submitQuizButtonLabel}
                           </button>
                         </template>
                       </div>
@@ -404,7 +407,7 @@
                 onclick={handleAddNote}
                 disabled={isBusy}
               >
-                Save Note
+                {saveNoteButtonLabel}
               </button>
 
               <div class="saved-notes">
@@ -420,12 +423,17 @@
                       onclick={handleRemoveNote}
                       disabled={isBusy}
                     >
-                      Delete
+                      {deleteNoteButtonLabel}
                     </button>
                   </div>
                 </template>
               </div>
             </article>
+          </template>
+          <template if:false={currentModule}>
+            <div class="module-empty-state" role="status">
+              Module content is unavailable. Check the link or try again later.
+            </div>
           </template>
         </main>
       </div>

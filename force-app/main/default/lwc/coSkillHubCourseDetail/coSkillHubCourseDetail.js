@@ -1,14 +1,24 @@
 import { LightningElement, wire } from "lwc";
-import { gql, graphql } from "lightning/graphql";
+import { gql, graphql, refreshGraphQL } from "lightning/graphql";
 import { CurrentPageReference, NavigationMixin } from "lightning/navigation";
 import {
   createRecord,
   updateRecord,
-  deleteRecord
+  deleteRecord,
+  notifyRecordUpdateAvailable
 } from "lightning/uiRecordApi";
-import { refreshApex } from "@salesforce/apex";
 import USER_ID from "@salesforce/user/Id";
 import { deduplicateEnrollments } from "c/coSkillHubEnrollmentUtils";
+import courseArtworkMcn from "@salesforce/resourceUrl/coSkillHubCourseArtworkMcn";
+import courseArtworkMce from "@salesforce/resourceUrl/coSkillHubCourseArtworkMce";
+import courseArtworkMcp from "@salesforce/resourceUrl/coSkillHubCourseArtworkMcp";
+import courseArtworkDefault from "@salesforce/resourceUrl/coSkillHubBannerArtwork";
+
+const COURSE_ARTWORK_BY_CATEGORY = {
+  MCN: courseArtworkMcn,
+  MCE: courseArtworkMce,
+  MCP: courseArtworkMcp
+};
 
 export default class CoSkillHubCourseDetail extends NavigationMixin(
   LightningElement
@@ -30,7 +40,9 @@ export default class CoSkillHubCourseDetail extends NavigationMixin(
   noteTitle = "";
   noteContent = "";
   editingNoteId = null;
+  deletingNoteId = null;
   isBusy = false;
+  isSavingNote = false;
   errorMessage = "";
   hasLoadedProfile = false;
   hasLoadedAllCourses = false;
@@ -41,6 +53,18 @@ export default class CoSkillHubCourseDetail extends NavigationMixin(
   hasLoadedProgress = false;
 
   wiredNotesResult;
+
+  renderedCallback() {
+    const noteEditor = this.template.querySelector(".note-textarea");
+    if (noteEditor) {
+      this.resizeNoteEditor(noteEditor);
+    }
+  }
+
+  resizeNoteEditor(editor) {
+    editor.style.height = "auto";
+    editor.style.height = `${editor.scrollHeight}px`;
+  }
 
   @wire(CurrentPageReference)
   handlePageRef(pageRef) {
@@ -93,19 +117,26 @@ export default class CoSkillHubCourseDetail extends NavigationMixin(
     variables: "$profileVars"
   })
   wiredProfile({ data, errors }) {
-    if (data) {
-      const edges = data.uiapi.query.LMS_Learner_Profile__c.edges;
-      const profileId = edges.length > 0 ? edges[0].node.Id : null;
-      if (profileId !== this.learnerProfileId) {
-        this.hasLoadedEnrollments = false;
-        this.hasLoadedCurrentEnrollment = false;
-        this.hasLoadedProgress = false;
+    try {
+      if (data) {
+        const edges = data.uiapi.query.LMS_Learner_Profile__c.edges;
+        const profileId = edges.length > 0 ? edges[0].node.Id : null;
+        if (profileId !== this.learnerProfileId) {
+          this.hasLoadedEnrollments = false;
+          this.hasLoadedCurrentEnrollment = false;
+          this.hasLoadedProgress = false;
+        }
+        this.learnerProfileId = profileId;
+      } else if (errors?.length) {
+        this.errorMessage = "Unable to load your learner profile.";
       }
-      this.learnerProfileId = profileId;
-      this.hasLoadedProfile = true;
-    } else if (errors) {
-      this.errorMessage = "Unable to load your learner profile.";
-      this.hasLoadedProfile = true;
+    } catch (error) {
+      this.errorMessage =
+        error?.message || "Unable to load your learner profile.";
+    } finally {
+      if (data || errors?.length) {
+        this.hasLoadedProfile = true;
+      }
     }
   }
 
@@ -154,25 +185,31 @@ export default class CoSkillHubCourseDetail extends NavigationMixin(
     `
   })
   wiredAllCourses({ data, errors }) {
-    if (data) {
-      this.allCourses = data.uiapi.query.LMS_Course__c.edges.map((edge) => ({
-        id: edge.node.Id,
-        name: edge.node.Name.value,
-        category:
-          edge.node.Course_Category__c?.displayValue ||
-          edge.node.Course_Category__c?.value ||
-          "Course",
-        description: edge.node.Course_Description__c?.value || "",
-        imageUrl: edge.node.Course_Image_URL__c?.value || null,
-        objectives:
-          edge.node.Learning_Objectives__c?.value || "No objectives listed.",
-        totalModules: edge.node.Total_Modules__c?.value ?? 0
-      }));
-      this.hasLoadedAllCourses = true;
-      this.resolveDefaultCourse();
-    } else if (errors) {
-      this.errorMessage = "Unable to load courses.";
-      this.hasLoadedAllCourses = true;
+    try {
+      if (data) {
+        this.allCourses = data.uiapi.query.LMS_Course__c.edges.map((edge) => ({
+          id: edge.node.Id,
+          name: edge.node.Name.value,
+          category:
+            edge.node.Course_Category__c?.displayValue ||
+            edge.node.Course_Category__c?.value ||
+            "Course",
+          description: edge.node.Course_Description__c?.value || "",
+          imageUrl: edge.node.Course_Image_URL__c?.value || null,
+          objectives:
+            edge.node.Learning_Objectives__c?.value || "No objectives listed.",
+          totalModules: edge.node.Total_Modules__c?.value ?? 0
+        }));
+        this.resolveDefaultCourse();
+      } else if (errors?.length) {
+        this.errorMessage = "Unable to load courses.";
+      }
+    } catch (error) {
+      this.errorMessage = error?.message || "Unable to load courses.";
+    } finally {
+      if (data || errors?.length) {
+        this.hasLoadedAllCourses = true;
+      }
     }
   }
 
@@ -210,21 +247,28 @@ export default class CoSkillHubCourseDetail extends NavigationMixin(
     variables: "$enrollmentsVars"
   })
   wiredEnrollments({ data, errors }) {
-    if (data) {
-      this.enrollments = deduplicateEnrollments(
-        data.uiapi.query.LMS_Enrollment__c.edges.map((edge) => ({
-          id: edge.node.Id,
-          courseId: edge.node.Course__c?.value,
-          status: edge.node.Enrollment_Status__c?.value || "In Progress",
-          completion: edge.node.Completion_Percentage__c?.value ?? 0,
-          points: edge.node.Total_Points__c?.value ?? 0
-        }))
-      );
-      this.hasLoadedEnrollments = true;
-      this.resolveDefaultCourse();
-    } else if (errors) {
-      this.errorMessage = "Unable to load your enrolled courses.";
-      this.hasLoadedEnrollments = true;
+    try {
+      if (data) {
+        this.enrollments = deduplicateEnrollments(
+          data.uiapi.query.LMS_Enrollment__c.edges.map((edge) => ({
+            id: edge.node.Id,
+            courseId: edge.node.Course__c?.value,
+            status: edge.node.Enrollment_Status__c?.value || "In Progress",
+            completion: edge.node.Completion_Percentage__c?.value ?? 0,
+            points: edge.node.Total_Points__c?.value ?? 0
+          }))
+        );
+        this.resolveDefaultCourse();
+      } else if (errors?.length) {
+        this.errorMessage = "Unable to load your enrolled courses.";
+      }
+    } catch (error) {
+      this.errorMessage =
+        error?.message || "Unable to load your enrolled courses.";
+    } finally {
+      if (data || errors?.length) {
+        this.hasLoadedEnrollments = true;
+      }
     }
   }
 
@@ -328,30 +372,45 @@ export default class CoSkillHubCourseDetail extends NavigationMixin(
     variables: "$courseVars"
   })
   wiredCourse({ data, errors }) {
-    if (data) {
-      const edges = data.uiapi.query.LMS_Course__c.edges;
-      if (edges.length > 0) {
-        const node = edges[0].node;
-        this.course = {
-          id: node.Id,
-          name: node.Name.value,
-          category:
-            node.Course_Category__c?.displayValue ||
-            node.Course_Category__c?.value ||
-            "Course",
-          description: node.Course_Description__c?.value || "",
-          imageUrl: node.Course_Image_URL__c?.value || null,
-          objectives:
-            node.Learning_Objectives__c?.value || "No objectives listed.",
-          totalModules: node.Total_Modules__c?.value ?? 0
-        };
-      } else {
-        this.errorMessage = "The requested course could not be found.";
+    try {
+      if (data) {
+        const edges = data.uiapi.query.LMS_Course__c.edges;
+        if (edges.length > 0) {
+          const node = edges[0].node;
+          const categoryValue = node.Course_Category__c?.value;
+          this.course = {
+            id: node.Id,
+            name: node.Name.value,
+            category:
+              node.Course_Category__c?.displayValue ||
+              categoryValue ||
+              "Course",
+            description: node.Course_Description__c?.value || "",
+            imageUrl:
+              node.Course_Image_URL__c?.value ||
+              COURSE_ARTWORK_BY_CATEGORY[categoryValue] ||
+              courseArtworkDefault,
+            objectives:
+              node.Learning_Objectives__c?.value || "No objectives listed.",
+            totalModules: node.Total_Modules__c?.value ?? 0
+          };
+          if (
+            this.errorMessage === "The requested course could not be found."
+          ) {
+            this.errorMessage = "";
+          }
+        } else if (this.selectedCourseId) {
+          this.errorMessage = "The requested course could not be found.";
+        }
+      } else if (errors?.length) {
+        this.errorMessage = "Unable to load course details.";
       }
-      this.hasLoadedCourse = true;
-    } else if (errors) {
-      this.errorMessage = "Unable to load course details.";
-      this.hasLoadedCourse = true;
+    } catch (error) {
+      this.errorMessage = error?.message || "Unable to load course details.";
+    } finally {
+      if (data || errors?.length) {
+        this.hasLoadedCourse = true;
+      }
     }
   }
 
@@ -397,28 +456,35 @@ export default class CoSkillHubCourseDetail extends NavigationMixin(
     variables: "$enrollmentVars"
   })
   wiredEnrollment({ data, errors }) {
-    if (data) {
-      const enrollments = deduplicateEnrollments(
-        data.uiapi.query.LMS_Enrollment__c.edges.map((edge) => ({
-          id: edge.node.Id,
-          courseId: edge.node.Course__c?.value,
-          status: edge.node.Enrollment_Status__c?.value || "In Progress",
-          completion: edge.node.Completion_Percentage__c?.value ?? 0,
-          points: edge.node.Total_Points__c?.value ?? 0
-        }))
-      );
-      const selectedEnrollment =
-        enrollments.find(
-          (candidate) => candidate.courseId === this.selectedCourseId
-        ) || null;
-      if (selectedEnrollment?.id !== this.enrollment?.id) {
-        this.hasLoadedProgress = false;
+    try {
+      if (data) {
+        const enrollments = deduplicateEnrollments(
+          data.uiapi.query.LMS_Enrollment__c.edges.map((edge) => ({
+            id: edge.node.Id,
+            courseId: edge.node.Course__c?.value,
+            status: edge.node.Enrollment_Status__c?.value || "In Progress",
+            completion: edge.node.Completion_Percentage__c?.value ?? 0,
+            points: edge.node.Total_Points__c?.value ?? 0
+          }))
+        );
+        const selectedEnrollment =
+          enrollments.find(
+            (candidate) => candidate.courseId === this.selectedCourseId
+          ) || null;
+        if (selectedEnrollment?.id !== this.enrollment?.id) {
+          this.hasLoadedProgress = false;
+        }
+        this.enrollment = selectedEnrollment;
+      } else if (errors?.length) {
+        this.errorMessage = "Unable to load your course enrollment.";
       }
-      this.enrollment = selectedEnrollment;
-      this.hasLoadedCurrentEnrollment = true;
-    } else if (errors) {
-      this.errorMessage = "Unable to load your course enrollment.";
-      this.hasLoadedCurrentEnrollment = true;
+    } catch (error) {
+      this.errorMessage =
+        error?.message || "Unable to load your course enrollment.";
+    } finally {
+      if (data || errors?.length) {
+        this.hasLoadedCurrentEnrollment = true;
+      }
     }
   }
 
@@ -467,21 +533,27 @@ export default class CoSkillHubCourseDetail extends NavigationMixin(
     variables: "$courseVars"
   })
   wiredModules({ data, errors }) {
-    if (data) {
-      this.modules = data.uiapi.query.LMS_Module__c.edges.map((edge) => ({
-        id: edge.node.Id,
-        name: edge.node.Name.value,
-        order: edge.node.Module_Order__c?.value ?? 0,
-        description: edge.node.Module_Description__c?.value || "",
-        duration: edge.node.Estimated_Duration__c?.value ?? 0
-      }));
-      this.hasLoadedModules = true;
-      if (this.modules.length > 0 && !this.selectedModuleIdForNote) {
-        this.selectedModuleIdForNote = this.modules[0].id;
+    try {
+      if (data) {
+        this.modules = data.uiapi.query.LMS_Module__c.edges.map((edge) => ({
+          id: edge.node.Id,
+          name: edge.node.Name.value,
+          order: edge.node.Module_Order__c?.value ?? 0,
+          description: edge.node.Module_Description__c?.value || "",
+          duration: edge.node.Estimated_Duration__c?.value ?? 0
+        }));
+        if (this.modules.length > 0 && !this.selectedModuleIdForNote) {
+          this.selectedModuleIdForNote = this.modules[0].id;
+        }
+      } else if (errors?.length) {
+        this.errorMessage = "Unable to load course modules.";
       }
-    } else if (errors) {
-      this.errorMessage = "Unable to load course modules.";
-      this.hasLoadedModules = true;
+    } catch (error) {
+      this.errorMessage = error?.message || "Unable to load course modules.";
+    } finally {
+      if (data || errors?.length) {
+        this.hasLoadedModules = true;
+      }
     }
   }
 
@@ -513,18 +585,24 @@ export default class CoSkillHubCourseDetail extends NavigationMixin(
     variables: "$progressVars"
   })
   wiredProgress({ data, errors }) {
-    if (data) {
-      this.moduleProgress = data.uiapi.query.LMS_Module_Progress__c.edges.map(
-        (edge) => ({
-          id: edge.node.Id,
-          moduleId: edge.node.Module__c?.value,
-          status: edge.node.Progress_Status__c?.value || "Not Started"
-        })
-      );
-      this.hasLoadedProgress = true;
-    } else if (errors) {
-      this.errorMessage = "Unable to load module progress.";
-      this.hasLoadedProgress = true;
+    try {
+      if (data) {
+        this.moduleProgress = data.uiapi.query.LMS_Module_Progress__c.edges.map(
+          (edge) => ({
+            id: edge.node.Id,
+            moduleId: edge.node.Module__c?.value,
+            status: edge.node.Progress_Status__c?.value || "Not Started"
+          })
+        );
+      } else if (errors?.length) {
+        this.errorMessage = "Unable to load module progress.";
+      }
+    } catch (error) {
+      this.errorMessage = error?.message || "Unable to load module progress.";
+    } finally {
+      if (data || errors?.length) {
+        this.hasLoadedProgress = true;
+      }
     }
   }
 
@@ -569,18 +647,22 @@ export default class CoSkillHubCourseDetail extends NavigationMixin(
   })
   wiredNotes(result) {
     this.wiredNotesResult = result;
-    if (result.data) {
-      this.notes = result.data.uiapi.query.LMS_Learner_Note__c.edges.map(
-        (edge) => ({
-          id: edge.node.Id,
-          title: edge.node.Name.value,
-          content: edge.node.Note_Content__c?.value || "",
-          moduleId: edge.node.Module__c?.value,
-          isPinned: edge.node.Is_Pinned__c?.value || false
-        })
-      );
-    } else if (result.errors) {
-      this.errorMessage = "Unable to load your notes.";
+    try {
+      if (result.data) {
+        this.notes = result.data.uiapi.query.LMS_Learner_Note__c.edges.map(
+          (edge) => ({
+            id: edge.node.Id,
+            title: edge.node.Name.value,
+            content: edge.node.Note_Content__c?.value || "",
+            moduleId: edge.node.Module__c?.value,
+            isPinned: edge.node.Is_Pinned__c?.value || false
+          })
+        );
+      } else if (result.errors?.length) {
+        this.errorMessage = "Unable to load your notes.";
+      }
+    } catch (error) {
+      this.errorMessage = error?.message || "Unable to load your notes.";
     }
   }
 
@@ -618,6 +700,12 @@ export default class CoSkillHubCourseDetail extends NavigationMixin(
 
   get courseCompletion() {
     return this.enrollment ? this.enrollment.completion : 0;
+  }
+
+  get completedModuleCount() {
+    return this.moduleProgress.filter(
+      (progress) => progress.status === "Completed"
+    ).length;
   }
 
   get enrollmentStatus() {
@@ -665,13 +753,24 @@ export default class CoSkillHubCourseDetail extends NavigationMixin(
         const module = this.modules.find((item) => item.id === note.moduleId);
         return {
           ...note,
-          moduleName: module ? module.name : "Module Note"
+          moduleName: module ? module.name : "Module Note",
+          isDeleting: note.id === this.deletingNoteId
         };
       });
   }
 
   get noteSaveLabel() {
+    if (this.isSavingNote) {
+      return "Saving...";
+    }
     return this.editingNoteId ? "Update Note" : "Save Note";
+  }
+
+  get busyAlternativeText() {
+    if (this.isSavingNote) {
+      return "Saving note...";
+    }
+    return this.deletingNoteId ? "Deleting note..." : "Processing...";
   }
 
   handleBackHome() {
@@ -716,7 +815,9 @@ export default class CoSkillHubCourseDetail extends NavigationMixin(
   }
 
   handleNoteContentChange(event) {
-    this.noteContent = event.target.value;
+    const noteEditor = event.currentTarget;
+    this.noteContent = noteEditor.value;
+    this.resizeNoteEditor(noteEditor);
   }
 
   handleEditNote(event) {
@@ -737,10 +838,18 @@ export default class CoSkillHubCourseDetail extends NavigationMixin(
   }
 
   async handleSaveNote() {
+    const noteTitle =
+      this.template.querySelector("lightning-input")?.value ?? this.noteTitle;
+    const noteContent =
+      this.template.querySelector(".note-textarea")?.value ?? this.noteContent;
+    const moduleId =
+      this.template.querySelector("lightning-combobox")?.value ??
+      this.selectedModuleIdForNote;
+
     if (
-      !this.noteTitle ||
-      !this.noteContent ||
-      !this.selectedModuleIdForNote ||
+      !noteTitle.trim() ||
+      !noteContent.trim() ||
+      !moduleId ||
       !this.learnerProfileId
     ) {
       this.errorMessage =
@@ -748,35 +857,68 @@ export default class CoSkillHubCourseDetail extends NavigationMixin(
       return;
     }
 
+    this.noteTitle = noteTitle;
+    this.noteContent = noteContent;
+    this.selectedModuleIdForNote = moduleId;
     this.errorMessage = "";
     this.isBusy = true;
+    this.isSavingNote = true;
     try {
+      let savedNote;
       if (this.editingNoteId) {
+        const noteId = this.editingNoteId;
         await updateRecord({
           fields: {
-            Id: this.editingNoteId,
-            Name: this.noteTitle,
-            Note_Content__c: this.noteContent,
-            Module__c: this.selectedModuleIdForNote
+            Id: noteId,
+            Name: noteTitle,
+            Note_Content__c: noteContent,
+            Module__c: moduleId
           }
+        });
+        savedNote = {
+          id: noteId,
+          title: noteTitle,
+          content: noteContent,
+          moduleId
+        };
+        this.notes = this.notes.map((note) => {
+          return note.id === noteId ? { ...note, ...savedNote } : note;
         });
       } else {
-        await createRecord({
+        const createdNote = await createRecord({
           apiName: "LMS_Learner_Note__c",
           fields: {
-            Name: this.noteTitle,
-            Note_Content__c: this.noteContent,
+            Name: noteTitle,
+            Note_Content__c: noteContent,
             Learner_Profile__c: this.learnerProfileId,
-            Module__c: this.selectedModuleIdForNote
+            Module__c: moduleId
           }
         });
+        savedNote = {
+          id: createdNote.id,
+          title: noteTitle,
+          content: noteContent,
+          moduleId,
+          isPinned: false
+        };
+        this.notes = [...this.notes, savedNote];
       }
       this.handleCancelEdit();
-      await refreshApex(this.wiredNotesResult);
+      try {
+        await Promise.all([
+          notifyRecordUpdateAvailable([{ recordId: savedNote.id }]),
+          refreshGraphQL(this.wiredNotesResult)
+        ]);
+      } catch (refreshError) {
+        this.errorMessage =
+          refreshError?.body?.message ||
+          "The note was saved, but the notes list could not refresh.";
+      }
     } catch (error) {
       this.errorMessage =
         error?.body?.message || error?.message || "Unable to save note.";
     } finally {
+      this.isSavingNote = false;
       this.isBusy = false;
     }
   }
@@ -784,14 +926,23 @@ export default class CoSkillHubCourseDetail extends NavigationMixin(
   async handleDeleteNote(event) {
     const noteId = event.currentTarget.dataset.id;
     this.errorMessage = "";
+    this.deletingNoteId = noteId;
     this.isBusy = true;
     try {
       await deleteRecord(noteId);
-      await refreshApex(this.wiredNotesResult);
+      this.notes = this.notes.filter((note) => note.id !== noteId);
+      try {
+        await refreshGraphQL(this.wiredNotesResult);
+      } catch (refreshError) {
+        this.errorMessage =
+          refreshError?.body?.message ||
+          "The note was deleted, but the notes list could not refresh.";
+      }
     } catch (error) {
       this.errorMessage =
         error?.body?.message || error?.message || "Unable to delete note.";
     } finally {
+      this.deletingNoteId = null;
       this.isBusy = false;
     }
   }

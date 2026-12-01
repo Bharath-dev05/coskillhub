@@ -87,9 +87,9 @@
                       {selectedModule.name}
                     </h1>
                     <lightning-button
-                      label="Mark Module Completed"
+                      label={completeModuleLabel}
                       variant="brand"
-                      disabled={isCurrentModuleCompleted}
+                      disabled={disableCompleteButton}
                       onclick={handleCompleteModule}
                     ></lightning-button>
                   </div>

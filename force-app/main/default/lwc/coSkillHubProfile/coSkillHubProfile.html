@@ -1,10 +1,13 @@
 <template>
   <div class="prof-wrapper">
     <template if:true={isInitialLoading}>
-      <lightning-spinner
-        alternative-text="Loading your profile..."
-        size="large"
-      ></lightning-spinner>
+      <div class="profile-loading" role="status">
+        <lightning-spinner
+          alternative-text="Loading your profile..."
+          size="large"
+        ></lightning-spinner>
+        <p>Loading your profile...</p>
+      </div>
     </template>
 
     <template if:false={isInitialLoading}>
@@ -12,59 +15,208 @@
         <p class="err-msg" role="alert">{errorMessage}</p>
       </template>
 
-      <section class="prof-header">
+      <header class="profile-page-banner">
         <div>
-          <span class="prof-tag">LEARNER PROFILE • {learnerProfileName}</span>
-          <h1>{fullName}</h1>
-          <p>{email} • {phone}</p>
+          <span class="profile-eyebrow">LEARNER ACCOUNT</span>
+          <h1>Profile &amp; Settings</h1>
+          <p>Manage your account details and review your learning progress.</p>
         </div>
-        <button class="logout-btn" onclick={handleLogout}>Logout</button>
-      </section>
+        <button class="logout-btn" onclick={handleLogout}>
+          <lightning-icon
+            icon-name="utility:logout"
+            size="x-small"
+            alternative-text=""
+            class="profile-button-icon"
+          ></lightning-icon>
+          Sign out
+        </button>
+      </header>
 
-      <div class="stats-grid">
-        <div class="stat-box">
-          <span class="num">{totalEnrolled}</span>
-          <span class="lbl">Enrolled Courses</span>
-        </div>
-        <div class="stat-box">
-          <span class="num">{totalCompleted}</span>
-          <span class="lbl">Completed Courses</span>
-        </div>
-        <div class="stat-box">
-          <span class="num">{avgQuizScore}%</span>
-          <span class="lbl">Average Quiz Score</span>
-        </div>
-        <div class="stat-box">
-          <span class="num">{totalPoints}</span>
-          <span class="lbl">Total Points Earned</span>
-        </div>
-      </div>
+      <div class="profile-layout">
+        <aside class="profile-sidebar">
+          <div class="profile-identity">
+            <span class="profile-avatar">
+              <lightning-icon
+                icon-name="utility:user"
+                size="medium"
+                alternative-text=""
+                class="profile-avatar-icon"
+              ></lightning-icon>
+            </span>
+            <strong>{fullName}</strong>
+            <span class="identity-caption">CO SKILL HUB learner</span>
+          </div>
 
-      <section class="history-card">
-        <h2>Quiz Attempt History</h2>
-        <template if:true={hasQuizHistory}>
-          <template for:each={quizAttempts} for:item="attempt">
-            <div key={attempt.id} class="att-row">
+          <nav class="profile-nav" aria-label="Profile sections">
+            <a class="profile-nav-link" href="#personal-details">
+              <lightning-icon
+                icon-name="utility:user"
+                size="x-small"
+                alternative-text=""
+              ></lightning-icon>
+              Personal details
+            </a>
+            <a class="profile-nav-link" href="#learning-overview">
+              <lightning-icon
+                icon-name="utility:chart"
+                size="x-small"
+                alternative-text=""
+              ></lightning-icon>
+              Learning overview
+            </a>
+            <a class="profile-nav-link" href="#quiz-history">
+              <lightning-icon
+                icon-name="utility:edit"
+                size="x-small"
+                alternative-text=""
+              ></lightning-icon>
+              Quiz history
+            </a>
+          </nav>
+        </aside>
+
+        <div class="profile-main">
+          <section
+            class="settings-card"
+            id="personal-details"
+            aria-labelledby="personal-details-heading"
+          >
+            <div class="settings-card-heading">
               <div>
-                <strong>{attempt.name}</strong>
-                <span>Date: {attempt.date}</span>
+                <h2 id="personal-details-heading">Personal details</h2>
+                <p>Account information associated with your learner profile.</p>
               </div>
-              <div class="att-right">
-                <span class="score-txt">
-                  {attempt.scorePct}% ({attempt.score} pts)
-                </span>
-                <span class={attempt.badgeClass}>{attempt.statusLabel}</span>
+              <span class="account-badge">
+                <lightning-icon
+                  icon-name="utility:lock"
+                  size="xx-small"
+                  alternative-text=""
+                ></lightning-icon>
+                Account info
+              </span>
+            </div>
+            <dl class="profile-fields">
+              <div class="profile-field">
+                <dt>Full name</dt>
+                <dd>{fullName}</dd>
+              </div>
+              <div class="profile-field">
+                <dt>Email address</dt>
+                <dd>{email}</dd>
+              </div>
+              <div class="profile-field">
+                <dt>Phone number</dt>
+                <dd>{phone}</dd>
+              </div>
+              <template if:true={learnerProfileName}>
+                <div class="profile-field">
+                  <dt>Learner profile</dt>
+                  <dd>{learnerProfileName}</dd>
+                </div>
+              </template>
+            </dl>
+          </section>
+
+          <section
+            class="settings-card"
+            id="learning-overview"
+            aria-labelledby="learning-overview-heading"
+          >
+            <div class="settings-card-heading">
+              <div>
+                <h2 id="learning-overview-heading">Learning overview</h2>
+                <p>A summary of your course and assessment activity.</p>
               </div>
             </div>
-          </template>
-        </template>
-        <template if:false={hasQuizHistory}>
-          <p class="empty-txt">
-            No quiz attempts recorded yet. Complete a module quiz to see your
-            scores here.
-          </p>
-        </template>
-      </section>
+            <div class="stats-grid">
+              <div class="stat-box">
+                <span class="stat-icon-wrap">
+                  <lightning-icon
+                    icon-name="utility:apps"
+                    size="small"
+                    alternative-text=""
+                    class="stat-icon"
+                  ></lightning-icon>
+                </span>
+                <span class="num">{totalEnrolled}</span>
+                <span class="lbl">Enrolled Courses</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-icon-wrap completed">
+                  <lightning-icon
+                    icon-name="utility:success"
+                    size="small"
+                    alternative-text=""
+                    class="stat-icon"
+                  ></lightning-icon>
+                </span>
+                <span class="num">{totalCompleted}</span>
+                <span class="lbl">Completed Courses</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-icon-wrap score">
+                  <lightning-icon
+                    icon-name="utility:chart"
+                    size="small"
+                    alternative-text=""
+                    class="stat-icon"
+                  ></lightning-icon>
+                </span>
+                <span class="num">{avgQuizScore}%</span>
+                <span class="lbl">Average Quiz Score</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-icon-wrap points">
+                  <lightning-icon
+                    icon-name="utility:info"
+                    size="small"
+                    alternative-text=""
+                    class="stat-icon"
+                  ></lightning-icon>
+                </span>
+                <span class="num">{totalPoints}</span>
+                <span class="lbl">Total Points Earned</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="history-card" id="quiz-history">
+            <div class="settings-card-heading">
+              <div>
+                <h2>Quiz attempt history</h2>
+                <p>Review your latest assessment results.</p>
+              </div>
+            </div>
+            <template if:true={hasQuizHistory}>
+              <template for:each={quizAttempts} for:item="attempt">
+                <div key={attempt.id} class="att-row">
+                  <div class="att-primary">
+                    <strong>{attempt.quizName}</strong>
+                    <span class="att-module">{attempt.moduleName}</span>
+                    <span>Date: {attempt.date}</span>
+                  </div>
+                  <div class="att-right">
+                    <span class="course-tag">{attempt.courseName}</span>
+                    <span class="score-txt">
+                      {attempt.scorePct}% ({attempt.score}/{attempt.totalPoints}
+                      pts)
+                    </span>
+                    <span class={attempt.badgeClass}
+                      >{attempt.statusLabel}</span
+                    >
+                  </div>
+                </div>
+              </template>
+            </template>
+            <template if:false={hasQuizHistory}>
+              <p class="empty-txt">
+                No quiz attempts recorded yet. Complete a module quiz to see
+                your scores here.
+              </p>
+            </template>
+          </section>
+        </div>
+      </div>
     </template>
   </div>
 </template>

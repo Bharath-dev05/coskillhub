@@ -3,10 +3,9 @@
     <nav class="top-nav">
       <div class="nav-container">
         <div class="brand-box" onclick={handleNavHome}>
-          <div class="logo-icon">CO</div>
+          <img class="brand-logo" src={brandLogoUrl} alt="Cloud Odyssey" />
           <div class="brand-text">
             <span class="brand-name">CO SKILL HUB</span>
-            <span class="brand-sub">LEARNING PLATFORM</span>
           </div>
         </div>
 
@@ -24,10 +23,21 @@
         </div>
 
         <div class="nav-right">
-          <div class="user-chip" onclick={handleNavProfile}>
-            <span class="avatar-circle">{userInitials}</span>
-            <span class="user-label">{learnerName}</span>
-          </div>
+          <button
+            class="user-chip"
+            onclick={handleNavProfile}
+            aria-label="Open profile"
+          >
+            <span class="avatar-circle">
+              <lightning-icon
+                icon-name="utility:user"
+                size="x-small"
+                alternative-text=""
+                class="avatar-icon"
+              ></lightning-icon>
+            </span>
+            <span class="user-label">{learnerFirstName}</span>
+          </button>
           <button class="logout-btn" onclick={handleLogout}>Logout</button>
         </div>
       </div>

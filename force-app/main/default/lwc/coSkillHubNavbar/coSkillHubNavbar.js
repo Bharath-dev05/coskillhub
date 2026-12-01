@@ -7,12 +7,14 @@ import USER_ID from "@salesforce/user/Id";
 import isGuest from "@salesforce/user/isGuest";
 import USER_NAME_FIELD from "@salesforce/schema/User.Name";
 import CO_SKILL_HUB_ROBOTO from "@salesforce/resourceUrl/coSkillHubRoboto";
+import CO_SKILL_HUB_BRAND_LOGO from "@salesforce/resourceUrl/coSkillHubBrandLogo";
 
 export default class CoSkillHubNavbar extends NavigationMixin(
   LightningElement
 ) {
   userId = USER_ID;
   activePageName = "Home";
+  brandLogoUrl = CO_SKILL_HUB_BRAND_LOGO;
 
   connectedCallback() {
     loadStyle(this, CO_SKILL_HUB_ROBOTO).catch((error) => {
@@ -35,16 +37,13 @@ export default class CoSkillHubNavbar extends NavigationMixin(
   }
 
   get learnerName() {
-    return getFieldValue(this.userRecord.data, USER_NAME_FIELD) || "Learner";
+    return this.userRecord?.data
+      ? getFieldValue(this.userRecord.data, USER_NAME_FIELD) || "Learner"
+      : "Learner";
   }
 
-  get userInitials() {
-    return this.learnerName
-      .split(" ")
-      .map((part) => part[0])
-      .join("")
-      .substring(0, 2)
-      .toUpperCase();
+  get learnerFirstName() {
+    return this.learnerName.trim().split(/\s+/)[0] || "Learner";
   }
 
   get homeClass() {

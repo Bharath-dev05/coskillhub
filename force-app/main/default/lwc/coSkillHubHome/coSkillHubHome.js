@@ -1,11 +1,19 @@
 import { LightningElement, wire } from "lwc";
-import { gql, graphql } from "lightning/graphql";
-import { getRecord, getFieldValue, createRecord } from "lightning/uiRecordApi";
+import { gql, graphql, refreshGraphQL } from "lightning/graphql";
+import {
+  getRecord,
+  getFieldValue,
+  createRecord,
+  notifyRecordUpdateAvailable
+} from "lightning/uiRecordApi";
 import { NavigationMixin } from "lightning/navigation";
-import { refreshApex } from "@salesforce/apex";
 import USER_ID from "@salesforce/user/Id";
 import USER_NAME_FIELD from "@salesforce/schema/User.Name";
 import { deduplicateEnrollments } from "c/coSkillHubEnrollmentUtils";
+import courseArtworkMcn from "@salesforce/resourceUrl/coSkillHubCourseArtworkMcn";
+import courseArtworkMce from "@salesforce/resourceUrl/coSkillHubCourseArtworkMce";
+import courseArtworkMcp from "@salesforce/resourceUrl/coSkillHubCourseArtworkMcp";
+import courseBannerArtwork from "@salesforce/resourceUrl/coSkillHubBannerArtwork";
 
 const CATEGORY_TABS = [
   { label: "All Courses", value: "ALL" },
@@ -16,6 +24,12 @@ const CATEGORY_TABS = [
   { label: "Marketing Intelligence", value: "MI" },
   { label: "Loyalty Cloud", value: "Loyalty Cloud" }
 ];
+
+const COURSE_ARTWORK_BY_CATEGORY = {
+  MCN: courseArtworkMcn,
+  MCE: courseArtworkMce,
+  MCP: courseArtworkMcp
+};
 
 const STATIC_LEADERBOARD = [
   {
@@ -61,11 +75,13 @@ const STATIC_LEADERBOARD = [
 export default class CoSkillHubHome extends NavigationMixin(LightningElement) {
   userId = USER_ID;
   learnerProfileId;
+  heroArtworkUrl = courseBannerArtwork;
   courses = [];
   enrollments = [];
   selectedCategory = "ALL";
   searchQuery = "";
-  isLoading = false;
+  isEnrolling = false;
+  loadingCourseId = null;
   errorMessage = "";
   hasLoadedProfile = false;
   hasLoadedCourses = false;
@@ -105,21 +121,28 @@ export default class CoSkillHubHome extends NavigationMixin(LightningElement) {
     variables: "$profileVars"
   })
   wiredProfile({ data, errors }) {
-    if (data) {
-      const edges = data.uiapi.query.LMS_Learner_Profile__c.edges;
-      const profileId = edges.length > 0 ? edges[0].node.Id : null;
-      if (profileId !== this.learnerProfileId) {
-        this.hasLoadedEnrollments = false;
+    try {
+      if (data) {
+        const edges = data.uiapi.query.LMS_Learner_Profile__c.edges;
+        const profileId = edges.length > 0 ? edges[0].node.Id : null;
+        if (profileId !== this.learnerProfileId) {
+          this.hasLoadedEnrollments = false;
+        }
+        this.learnerProfileId = profileId;
+        if (!this.learnerProfileId) {
+          this.errorMessage =
+            "Learner Profile not found for your user. Please refresh the page or contact your administrator.";
+        }
+      } else if (errors?.length) {
+        this.errorMessage = "Unable to load your learner profile.";
       }
-      this.learnerProfileId = profileId;
-      this.hasLoadedProfile = true;
-      if (!this.learnerProfileId) {
-        this.errorMessage =
-          "Learner Profile not found for your user. Please refresh the page or contact your administrator.";
+    } catch (error) {
+      this.errorMessage =
+        error?.message || "Unable to load your learner profile.";
+    } finally {
+      if (data || errors?.length) {
+        this.hasLoadedProfile = true;
       }
-    } else if (errors) {
-      this.errorMessage = "Unable to load your learner profile.";
-      this.hasLoadedProfile = true;
     }
   }
 
@@ -165,23 +188,32 @@ export default class CoSkillHubHome extends NavigationMixin(LightningElement) {
     `
   })
   wiredCourses({ data, errors }) {
-    if (data) {
-      this.courses = data.uiapi.query.LMS_Course__c.edges.map((edge) => ({
-        id: edge.node.Id,
-        name: edge.node.Name.value,
-        category: edge.node.Course_Category__c?.value || "General",
-        categoryLabel:
-          edge.node.Course_Category__c?.displayValue ||
-          edge.node.Course_Category__c?.value ||
-          "General",
-        description: edge.node.Course_Description__c?.value || "",
-        imageUrl: edge.node.Course_Image_URL__c?.value || null,
-        totalModules: edge.node.Total_Modules__c?.value ?? 0
-      }));
-      this.hasLoadedCourses = true;
-    } else if (errors) {
-      this.errorMessage = "Unable to load courses.";
-      this.hasLoadedCourses = true;
+    try {
+      if (data) {
+        this.courses = data.uiapi.query.LMS_Course__c.edges.map((edge) => ({
+          id: edge.node.Id,
+          name: edge.node.Name.value,
+          category: edge.node.Course_Category__c?.value || "General",
+          categoryLabel:
+            edge.node.Course_Category__c?.displayValue ||
+            edge.node.Course_Category__c?.value ||
+            "General",
+          description: edge.node.Course_Description__c?.value || "",
+          imageUrl:
+            edge.node.Course_Image_URL__c?.value ||
+            COURSE_ARTWORK_BY_CATEGORY[edge.node.Course_Category__c?.value] ||
+            null,
+          totalModules: edge.node.Total_Modules__c?.value ?? 0
+        }));
+      } else if (errors?.length) {
+        this.errorMessage = "Unable to load courses.";
+      }
+    } catch (error) {
+      this.errorMessage = error?.message || "Unable to load courses.";
+    } finally {
+      if (data || errors?.length) {
+        this.hasLoadedCourses = true;
+      }
     }
   }
 
@@ -220,20 +252,27 @@ export default class CoSkillHubHome extends NavigationMixin(LightningElement) {
   })
   wiredEnrollments(result) {
     this.wiredEnrollmentsResult = result;
-    if (result.data) {
-      this.enrollments = deduplicateEnrollments(
-        result.data.uiapi.query.LMS_Enrollment__c.edges.map((edge) => ({
-          id: edge.node.Id,
-          courseId: edge.node.Course__c?.value,
-          status: edge.node.Enrollment_Status__c?.value || "In Progress",
-          completion: edge.node.Completion_Percentage__c?.value ?? 0,
-          points: edge.node.Total_Points__c?.value ?? 0
-        }))
-      );
-      this.hasLoadedEnrollments = true;
-    } else if (result.errors) {
-      this.errorMessage = "Unable to load your course enrollments.";
-      this.hasLoadedEnrollments = true;
+    try {
+      if (result.data) {
+        this.enrollments = deduplicateEnrollments(
+          result.data.uiapi.query.LMS_Enrollment__c.edges.map((edge) => ({
+            id: edge.node.Id,
+            courseId: edge.node.Course__c?.value,
+            status: edge.node.Enrollment_Status__c?.value || "In Progress",
+            completion: edge.node.Completion_Percentage__c?.value ?? 0,
+            points: edge.node.Total_Points__c?.value ?? 0
+          }))
+        );
+      } else if (result.errors?.length) {
+        this.errorMessage = "Unable to load your course enrollments.";
+      }
+    } catch (error) {
+      this.errorMessage =
+        error?.message || "Unable to load your course enrollments.";
+    } finally {
+      if (result.data || result.errors?.length) {
+        this.hasLoadedEnrollments = true;
+      }
     }
   }
 
@@ -250,7 +289,7 @@ export default class CoSkillHubHome extends NavigationMixin(LightningElement) {
   }
 
   get disableCourseActions() {
-    return this.isInitialLoading || this.isLoading;
+    return this.isInitialLoading || this.isEnrolling;
   }
 
   get totalEnrolledCount() {
@@ -278,6 +317,10 @@ export default class CoSkillHubHome extends NavigationMixin(LightningElement) {
       0
     );
     return Math.round(sum / this.enrollments.length);
+  }
+
+  get overallProgressStyle() {
+    return `width: ${this.overallProgressPercent}%;`;
   }
 
   get continueLearningCourses() {
@@ -356,9 +399,11 @@ export default class CoSkillHubHome extends NavigationMixin(LightningElement) {
         return {
           ...course,
           isEnrolled: !!enrollment,
+          isEnrolling: this.loadingCourseId === course.id,
           progress,
           progressStyle: `width: ${progress}%;`,
-          actionLabel,
+          actionLabel:
+            this.loadingCourseId === course.id ? "Enrolling..." : actionLabel,
           btnClass: buttonClass,
           moduleCountLabel: `${course.totalModules} ${
             course.totalModules === 1 ? "Module" : "Modules"
@@ -399,21 +444,42 @@ export default class CoSkillHubHome extends NavigationMixin(LightningElement) {
           "Learner Profile not found for your user. Refresh the page or contact your administrator.";
         return;
       }
-      this.isLoading = true;
+      this.isEnrolling = true;
+      this.loadingCourseId = courseId;
       try {
         const today = new Date().toISOString().split("T")[0];
-        await createRecord({
+        const createdEnrollment = await createRecord({
           apiName: "LMS_Enrollment__c",
           fields: {
             Course__c: courseId,
             Learner_Profile__c: this.learnerProfileId,
             Enrollment_Date__c: today,
             Enrollment_Status__c: "In Progress",
-            Completion_Percentage__c: 0,
-            Total_Points__c: 0
+            Completion_Percentage__c: 0
           }
         });
-        await refreshApex(this.wiredEnrollmentsResult);
+        const enrollment = {
+          id: createdEnrollment.id,
+          courseId,
+          status: "In Progress",
+          completion: 0,
+          points: 0,
+          enrolledDate: today
+        };
+        this.enrollments = deduplicateEnrollments([
+          ...this.enrollments,
+          enrollment
+        ]);
+        try {
+          await Promise.all([
+            notifyRecordUpdateAvailable([{ recordId: createdEnrollment.id }]),
+            refreshGraphQL(this.wiredEnrollmentsResult)
+          ]);
+        } catch (refreshError) {
+          this.errorMessage =
+            refreshError?.body?.message ||
+            "You are enrolled, but the dashboard could not refresh.";
+        }
       } catch (error) {
         this.errorMessage =
           error?.body?.message ||
@@ -421,7 +487,8 @@ export default class CoSkillHubHome extends NavigationMixin(LightningElement) {
           "The course enrollment could not be completed.";
         return;
       } finally {
-        this.isLoading = false;
+        this.isEnrolling = false;
+        this.loadingCourseId = null;
       }
     }
 

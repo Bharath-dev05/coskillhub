@@ -1,16 +1,19 @@
 <template>
   <div class="detail-wrapper">
     <template if:true={isInitialLoading}>
-      <lightning-spinner
-        alternative-text="Loading course details..."
-        size="large"
-      ></lightning-spinner>
+      <div class="detail-loading" role="status">
+        <lightning-spinner
+          alternative-text="Loading course details..."
+          size="large"
+        ></lightning-spinner>
+        <p>Loading course details...</p>
+      </div>
     </template>
 
     <template if:false={isInitialLoading}>
       <template if:true={isBusy}>
         <lightning-spinner
-          alternative-text="Processing..."
+          alternative-text={busyAlternativeText}
           size="medium"
         ></lightning-spinner>
       </template>
@@ -55,75 +58,166 @@
             <span class="cat-pill">{course.category}</span>
             <h1 class="course-title">{course.name}</h1>
             <p class="course-lead">{course.description}</p>
-            <div class="meta-strip">
-              <span>
+            <div
+              class="learning-stickers"
+              aria-label="Course learning highlights"
+            >
+              <span class="learning-sticker sticker-gold">
                 <lightning-icon
-                  icon-name="utility:apps"
+                  icon-name="utility:lightbulb"
                   size="x-small"
                   alternative-text=""
-                  class="meta-icon"
+                  class="sticker-icon"
                 ></lightning-icon>
-                {course.totalModules} Modules
+                Learn by doing
               </span>
-              <span>
-                <lightning-icon
-                  icon-name="utility:clock"
-                  size="x-small"
-                  alternative-text=""
-                  class="meta-icon"
-                ></lightning-icon>
-                {totalEstimatedMinutes} Mins Total
-              </span>
-              <span>
+              <span class="learning-sticker sticker-mint">
                 <lightning-icon
                   icon-name="utility:success"
                   size="x-small"
                   alternative-text=""
-                  class="meta-icon"
+                  class="sticker-icon"
                 ></lightning-icon>
-                Status: {enrollmentStatus}
+                Build real skills
               </span>
+            </div>
+            <div class="meta-strip">
+              <div class="meta-stat">
+                <span class="meta-icon-wrap">
+                  <lightning-icon
+                    icon-name="utility:apps"
+                    size="small"
+                    alternative-text=""
+                    class="meta-icon"
+                  ></lightning-icon>
+                </span>
+                <span class="meta-stat-copy">
+                  <strong>{moduleCount}</strong>
+                  <span>Modules</span>
+                </span>
+              </div>
+              <div class="meta-stat">
+                <span class="meta-icon-wrap">
+                  <lightning-icon
+                    icon-name="utility:clock"
+                    size="small"
+                    alternative-text=""
+                    class="meta-icon"
+                  ></lightning-icon>
+                </span>
+                <span class="meta-stat-copy">
+                  <strong>{totalEstimatedMinutes}</strong>
+                  <span>Minutes</span>
+                </span>
+              </div>
+              <div class="meta-stat">
+                <span class="meta-icon-wrap">
+                  <lightning-icon
+                    icon-name="utility:info"
+                    size="small"
+                    alternative-text=""
+                    class="meta-icon"
+                  ></lightning-icon>
+                </span>
+                <span class="meta-stat-copy">
+                  <strong>{enrollmentStatus}</strong>
+                  <span>Course status</span>
+                </span>
+              </div>
             </div>
           </div>
 
           <div class="hero-right">
+            <img
+              class="course-artwork"
+              src={course.imageUrl}
+              alt=""
+              aria-hidden="true"
+            />
             <div class="progress-ring-card">
-              <span class="ring-label">Overall Progress</span>
-              <span class="ring-percent">{courseCompletion}%</span>
+              <div class="progress-card-heading">
+                <span class="ring-label">Course progress</span>
+                <span class="ring-percent">{courseCompletion}%</span>
+              </div>
               <lightning-progress-bar
                 value={courseCompletion}
                 size="medium"
               ></lightning-progress-bar>
+              <span class="progress-status">
+                <span class="progress-status-dot"></span>
+                {completedModuleCount} of {moduleCount} modules completed
+              </span>
             </div>
           </div>
         </section>
 
-        <div class="tabs-bar">
+        <div
+          class="tabs-bar"
+          role="tablist"
+          aria-label="Course content sections"
+        >
           <button
             class={detailsTabClass}
             data-tab="details"
             onclick={handleTabSelect}
+            id="details-tab"
+            role="tab"
+            aria-selected={isDetailsTab}
+            aria-controls="details-panel"
           >
-            1. Course Details
+            <lightning-icon
+              icon-name="utility:info"
+              size="x-small"
+              alternative-text=""
+              class="tab-icon"
+            ></lightning-icon>
+            <span>Course Details</span>
           </button>
           <button
             class={modulesTabClass}
             data-tab="modules"
             onclick={handleTabSelect}
+            id="modules-tab"
+            role="tab"
+            aria-selected={isModulesTab}
+            aria-controls="modules-panel"
           >
-            2. Modules ({moduleCount})
+            <lightning-icon
+              icon-name="utility:apps"
+              size="x-small"
+              alternative-text=""
+              class="tab-icon"
+            ></lightning-icon>
+            <span>Modules</span>
+            <span class="tab-count">{moduleCount}</span>
           </button>
           <button
             class={notesTabClass}
             data-tab="notes"
             onclick={handleTabSelect}
+            id="notes-tab"
+            role="tab"
+            aria-selected={isNotesTab}
+            aria-controls="notes-panel"
           >
-            3. My Notes ({courseNoteCount})
+            <lightning-icon
+              icon-name="utility:edit"
+              size="x-small"
+              alternative-text=""
+              class="tab-icon"
+            ></lightning-icon>
+            <span>My Notes</span>
+            <span class="tab-count">{courseNoteCount}</span>
           </button>
         </div>
 
         <template if:true={isDetailsTab}>
-          <div class="tab-panel">
+          <div
+            class="tab-panel"
+            id="details-panel"
+            role="tabpanel"
+            aria-labelledby="details-tab"
+          >
             <div class="panel-card">
               <h2>What You'll Learn — Learning Objectives</h2>
               <p class="body-copy">
@@ -136,7 +230,12 @@
         </template>
 
         <template if:true={isModulesTab}>
-          <div class="tab-panel">
+          <div
+            class="tab-panel"
+            id="modules-panel"
+            role="tabpanel"
+            aria-labelledby="modules-tab"
+          >
             <template for:each={enrichedModules} for:item="mod">
               <div key={mod.id} class="module-row-card">
                 <div class="mod-left">
@@ -175,7 +274,12 @@
         </template>
 
         <template if:true={isNotesTab}>
-          <div class="tab-panel">
+          <div
+            class="tab-panel"
+            id="notes-panel"
+            role="tabpanel"
+            aria-labelledby="notes-tab"
+          >
             <div class="panel-card slds-m-bottom_medium">
               <h2>Add / Edit Personal Note</h2>
               <div class="note-form-grid">
@@ -191,22 +295,43 @@
                   onchange={handleNoteTitleChange}
                 ></lightning-input>
               </div>
-              <lightning-textarea
-                label="Note Content"
-                value={noteContent}
-                onchange={handleNoteContentChange}
-                class="slds-m-top_small"
-              ></lightning-textarea>
+              <div class="note-content-field">
+                <label class="note-content-label" for="noteContentInput">
+                  Note Content
+                </label>
+                <textarea
+                  id="noteContentInput"
+                  class="note-textarea"
+                  value={noteContent}
+                  oninput={handleNoteContentChange}
+                  rows="4"
+                  placeholder="Write your takeaways, ideas, and questions..."
+                  aria-label="Note Content"
+                ></textarea>
+              </div>
+              <p class="note-resize-hint">
+                The writing area expands as you add more lines.
+              </p>
               <div class="form-actions">
                 <button
                   class="save-note-btn"
                   onclick={handleSaveNote}
                   disabled={isBusy}
                 >
+                  <template if:true={isSavingNote}>
+                    <span
+                      class="button-loading-indicator"
+                      aria-hidden="true"
+                    ></span>
+                  </template>
                   {noteSaveLabel}
                 </button>
                 <template if:true={editingNoteId}>
-                  <button class="cancel-btn" onclick={handleCancelEdit}>
+                  <button
+                    class="cancel-btn"
+                    onclick={handleCancelEdit}
+                    disabled={isSavingNote}
+                  >
                     Cancel
                   </button>
                 </template>
@@ -226,6 +351,7 @@
                         class="icon-link"
                         data-id={note.id}
                         onclick={handleEditNote}
+                        disabled={isBusy}
                       >
                         Edit
                       </button>
@@ -233,8 +359,16 @@
                         class="icon-link danger"
                         data-id={note.id}
                         onclick={handleDeleteNote}
+                        disabled={isBusy}
                       >
-                        Delete
+                        <template if:true={note.isDeleting}>
+                          <span
+                            class="button-loading-indicator"
+                            aria-hidden="true"
+                          ></span>
+                          Deleting...
+                        </template>
+                        <template if:false={note.isDeleting}>Delete</template>
                       </button>
                     </div>
                   </div>

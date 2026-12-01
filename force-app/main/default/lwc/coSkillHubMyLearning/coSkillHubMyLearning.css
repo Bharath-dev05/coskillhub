@@ -11,6 +11,16 @@
   padding: 1.75rem 2rem 3rem;
 }
 
+.ml-loading {
+  min-height: 60vh;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #475569;
+  font-weight: 600;
+}
+
 .ml-hero {
   background: linear-gradient(135deg, #1e3a8a, #2563eb);
   color: #ffffff;
@@ -230,4 +240,67 @@
 button:focus-visible {
   outline: 2px solid #60a5fa;
   outline-offset: 2px;
+}
+
+.ml-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 180px;
+  padding: clamp(1.5rem, 3vw, 2.4rem);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 24px;
+  background:
+    radial-gradient(
+      ellipse at 82% 15%,
+      rgba(96, 165, 250, 0.68),
+      transparent 34%
+    ),
+    radial-gradient(
+      ellipse at 96% 95%,
+      rgba(14, 165, 233, 0.52),
+      transparent 38%
+    ),
+    linear-gradient(120deg, #063db7 0%, #075de0 56%, #164cce 100%);
+  box-shadow: 0 20px 46px rgba(17, 78, 190, 0.22);
+}
+
+.ml-hero::after {
+  position: absolute;
+  z-index: -1;
+  top: -150px;
+  right: 3%;
+  width: 340px;
+  height: 340px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 34px rgba(255, 255, 255, 0.04),
+    0 0 0 68px rgba(255, 255, 255, 0.025);
+  content: "";
+  pointer-events: none;
+}
+
+.ml-hero h1 {
+  position: relative;
+  font-size: clamp(1.9rem, 3vw, 2.5rem);
+  letter-spacing: -0.035em;
+}
+
+.ml-hero p {
+  position: relative;
+  max-width: 650px;
+  color: #e8f1ff;
+  line-height: 1.6;
+  opacity: 1;
+}
+
+@media (max-width: 640px) {
+  .ml-wrapper {
+    padding: 1rem 0.9rem 2rem;
+  }
+
+  .ml-hero {
+    min-height: 0;
+  }
 }

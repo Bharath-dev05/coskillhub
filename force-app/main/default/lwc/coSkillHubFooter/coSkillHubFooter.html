@@ -1,34 +1,41 @@
 <template>
-    <footer class="hub-footer">
-        <div class="footer-container">
-            <div class="footer-brand">
-                <span class="footer-logo">CO SKILL HUB</span>
-                <p class="footer-desc">
-                    Enterprise Salesforce &amp; Marketing Cloud Learning
-                    Management System. Track modules, take assessments, and
-                    build job-ready CRM expertise.
-                </p>
-            </div>
+  <footer class="hub-footer">
+    <div class="footer-container">
+      <div class="footer-brand">
+        <div class="footer-brand-mark">
+          <img
+            class="footer-brand-logo"
+            src={brandLogoUrl}
+            alt="Cloud Odyssey"
+          />
+          <span class="footer-logo">CO SKILL HUB</span>
+        </div>
+        <p class="footer-desc">
+          Enterprise Salesforce &amp; Marketing Cloud Learning Management
+          System. Track modules, take assessments, and build job-ready CRM
+          expertise.
+        </p>
+      </div>
 
-            <div class="footer-links">
-                <div class="link-col">
-                    <h4>Platform</h4>
-                    <button onclick={handleGoHome}>Course Catalog</button>
-                    <button onclick={handleGoMyLearning}>My Learning</button>
-                    <button onclick={handleGoProfile}>Learner Profile</button>
-                </div>
-                <div class="link-col">
-                    <h4>Tracks</h4>
-                    <span>Marketing Cloud Next (MCN)</span>
-                    <span>Marketing Cloud Engagement (MCE)</span>
-                    <span>Salesforce Platform (SP)</span>
-                </div>
-            </div>
+      <div class="footer-links">
+        <div class="link-col">
+          <h4>Platform</h4>
+          <button onclick={handleGoHome}>Course Catalog</button>
+          <button onclick={handleGoMyLearning}>My Learning</button>
+          <button onclick={handleGoProfile}>Learner Profile</button>
         </div>
-        <div class="footer-bottom">
-            <span>
-                © 2026 CO SKILL HUB. Powered by Salesforce Experience Cloud.
-            </span>
+        <div class="link-col">
+          <h4>Tracks</h4>
+          <span>Marketing Cloud Next (MCN)</span>
+          <span>Marketing Cloud Engagement (MCE)</span>
+          <span>Salesforce Platform (SP)</span>
         </div>
-    </footer>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>
+        © 2026 CO SKILL HUB. Powered by Salesforce Experience Cloud.
+      </span>
+    </div>
+  </footer>
 </template>

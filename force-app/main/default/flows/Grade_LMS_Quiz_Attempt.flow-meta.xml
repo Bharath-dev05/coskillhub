@@ -35,8 +35,54 @@
         <numberValue>0</numberValue>
       </value>
     </assignmentItems>
+    <assignmentItems>
+      <assignToReference>ActiveModuleCount</assignToReference>
+      <operator>Assign</operator>
+      <value>
+        <numberValue>0</numberValue>
+      </value>
+    </assignmentItems>
+    <assignmentItems>
+      <assignToReference>CompletedModuleCount</assignToReference>
+      <operator>Assign</operator>
+      <value>
+        <numberValue>0</numberValue>
+      </value>
+    </assignmentItems>
     <connector>
       <targetReference>Get_Quiz</targetReference>
+    </connector>
+  </assignments>
+  <assignments>
+    <name>Count_Active_Module</name>
+    <label>Count Active Module</label>
+    <locationX>0</locationX>
+    <locationY>0</locationY>
+    <assignmentItems>
+      <assignToReference>ActiveModuleCount</assignToReference>
+      <operator>Add</operator>
+      <value>
+        <numberValue>1</numberValue>
+      </value>
+    </assignmentItems>
+    <connector>
+      <targetReference>Loop_Active_Course_Modules</targetReference>
+    </connector>
+  </assignments>
+  <assignments>
+    <name>Count_Completed_Module</name>
+    <label>Count Completed Module</label>
+    <locationX>0</locationX>
+    <locationY>0</locationY>
+    <assignmentItems>
+      <assignToReference>CompletedModuleCount</assignToReference>
+      <operator>Add</operator>
+      <value>
+        <numberValue>1</numberValue>
+      </value>
+    </assignmentItems>
+    <connector>
+      <targetReference>Loop_Completed_Module_Progress</targetReference>
     </connector>
   </assignments>
   <assignments>
@@ -56,6 +102,14 @@
       <operator>Assign</operator>
       <value>
         <booleanValue>true</booleanValue>
+      </value>
+    </assignmentItems>
+    <assignmentItems>
+      <assignToReference
+      >ResponseToUpdate.Correct_Answer_Key__c</assignToReference>
+      <operator>Assign</operator>
+      <value>
+        <elementReference>Get_Question.Correct_Answer__c</elementReference>
       </value>
     </assignmentItems>
     <assignmentItems>
@@ -117,6 +171,14 @@
       </value>
     </assignmentItems>
     <assignmentItems>
+      <assignToReference
+      >ResponseToUpdate.Correct_Answer_Key__c</assignToReference>
+      <operator>Assign</operator>
+      <value>
+        <elementReference>Get_Question.Correct_Answer__c</elementReference>
+      </value>
+    </assignmentItems>
+    <assignmentItems>
       <assignToReference>ResponseToUpdate.Points_Awarded__c</assignToReference>
       <operator>Assign</operator>
       <value>
@@ -173,9 +235,92 @@
       <label>Correct</label>
     </rules>
   </decisions>
+  <decisions>
+    <name>Check_Module_Found</name>
+    <label>Check Module Found</label>
+    <locationX>0</locationX>
+    <locationY>0</locationY>
+    <defaultConnector>
+      <targetReference>END_ELEMENT</targetReference>
+    </defaultConnector>
+    <defaultConnectorLabel>Module Not Found</defaultConnectorLabel>
+    <rules>
+      <name>Module_Found</name>
+      <conditionLogic>and</conditionLogic>
+      <conditions>
+        <leftValueReference>Get_Module.Id</leftValueReference>
+        <operator>IsNull</operator>
+        <rightValue>
+          <booleanValue>false</booleanValue>
+        </rightValue>
+      </conditions>
+      <connector>
+        <targetReference>Get_Existing_Module_Progress</targetReference>
+      </connector>
+      <label>Module Found</label>
+    </rules>
+  </decisions>
+  <decisions>
+    <name>Check_Existing_Module_Progress</name>
+    <label>Check Existing Module Progress</label>
+    <locationX>0</locationX>
+    <locationY>0</locationY>
+    <defaultConnector>
+      <targetReference>Create_Module_Progress</targetReference>
+    </defaultConnector>
+    <defaultConnectorLabel>Create Progress</defaultConnectorLabel>
+    <rules>
+      <name>Progress_Exists</name>
+      <conditionLogic>and</conditionLogic>
+      <conditions>
+        <leftValueReference>Get_Existing_Module_Progress.Id</leftValueReference>
+        <operator>IsNull</operator>
+        <rightValue>
+          <booleanValue>false</booleanValue>
+        </rightValue>
+      </conditions>
+      <connector>
+        <targetReference>Update_Module_Progress</targetReference>
+      </connector>
+      <label>Progress Exists</label>
+    </rules>
+  </decisions>
+  <decisions>
+    <name>Check_Course_Completion</name>
+    <label>Check Course Completion</label>
+    <locationX>0</locationX>
+    <locationY>0</locationY>
+    <defaultConnector>
+      <targetReference>Update_Enrollment_In_Progress</targetReference>
+    </defaultConnector>
+    <defaultConnectorLabel>Course In Progress</defaultConnectorLabel>
+    <rules>
+      <name>All_Modules_Completed</name>
+      <conditionLogic>and</conditionLogic>
+      <conditions>
+        <leftValueReference>ActiveModuleCount</leftValueReference>
+        <operator>GreaterThan</operator>
+        <rightValue>
+          <numberValue>0</numberValue>
+        </rightValue>
+      </conditions>
+      <conditions>
+        <leftValueReference>CompletedModuleCount</leftValueReference>
+        <operator>GreaterThanOrEqualTo</operator>
+        <rightValue>
+          <elementReference>ActiveModuleCount</elementReference>
+        </rightValue>
+      </conditions>
+      <connector>
+        <targetReference>Update_Enrollment_Completed</targetReference>
+      </connector>
+      <label>All Modules Completed</label>
+    </rules>
+  </decisions>
   <description>
     Grades submitted quiz responses in system context without sharing, records
-    response correctness and points, and evaluates the attempt.
+    response correctness and points, evaluates the attempt, completes its
+    module, and recalculates course progress.
   </description>
   <formulas>
     <name>EnrollmentPointsTotal</name>
@@ -183,6 +328,18 @@
     <expression>
       IF(ISBLANK({!Get_Enrollment.Total_Points__c}), 0,
       {!Get_Enrollment.Total_Points__c}) + {!ScorePoints}
+    </expression>
+    <scale>0</scale>
+  </formulas>
+  <formulas>
+    <name>CourseCompletionPercentage</name>
+    <dataType>Number</dataType>
+    <expression>
+      IF(
+      {!ActiveModuleCount} &gt; 0,
+      MIN(100, ROUND(({!CompletedModuleCount} / {!ActiveModuleCount}) * 100, 0)),
+      0
+      )
     </expression>
     <scale>0</scale>
   </formulas>
@@ -203,8 +360,7 @@
   <formulas>
     <name>QuestionPoints</name>
     <dataType>Number</dataType>
-    <expression
-    >IF(ISBLANK({!Get_Question.Points__c}), 0, {!Get_Question.Points__c})</expression>
+    <expression>10</expression>
     <scale>0</scale>
   </formulas>
   <formulas>
@@ -236,6 +392,34 @@
       <targetReference>Update_Responses</targetReference>
     </noMoreValuesConnector>
   </loops>
+  <loops>
+    <name>Loop_Active_Course_Modules</name>
+    <label>Loop Active Course Modules</label>
+    <locationX>0</locationX>
+    <locationY>0</locationY>
+    <collectionReference>Get_Active_Course_Modules</collectionReference>
+    <iterationOrder>Asc</iterationOrder>
+    <nextValueConnector>
+      <targetReference>Count_Active_Module</targetReference>
+    </nextValueConnector>
+    <noMoreValuesConnector>
+      <targetReference>Get_Completed_Module_Progress</targetReference>
+    </noMoreValuesConnector>
+  </loops>
+  <loops>
+    <name>Loop_Completed_Module_Progress</name>
+    <label>Loop Completed Module Progress</label>
+    <locationX>0</locationX>
+    <locationY>0</locationY>
+    <collectionReference>Get_Completed_Module_Progress</collectionReference>
+    <iterationOrder>Asc</iterationOrder>
+    <nextValueConnector>
+      <targetReference>Count_Completed_Module</targetReference>
+    </nextValueConnector>
+    <noMoreValuesConnector>
+      <targetReference>Check_Course_Completion</targetReference>
+    </noMoreValuesConnector>
+  </loops>
   <processMetadataValues>
     <name>BuilderType</name>
     <value>
@@ -255,6 +439,158 @@
     </value>
   </processMetadataValues>
   <processType>AutoLaunchedFlow</processType>
+  <recordCreates>
+    <name>Create_Module_Progress</name>
+    <label>Create Completed Module Progress</label>
+    <locationX>0</locationX>
+    <locationY>0</locationY>
+    <connector>
+      <targetReference>Get_Active_Course_Modules</targetReference>
+    </connector>
+    <inputAssignments>
+      <field>Enrollment__c</field>
+      <value>
+        <elementReference>$Record.Enrollment__c</elementReference>
+      </value>
+    </inputAssignments>
+    <inputAssignments>
+      <field>Module__c</field>
+      <value>
+        <elementReference>Get_Module.Id</elementReference>
+      </value>
+    </inputAssignments>
+    <inputAssignments>
+      <field>Progress_Status__c</field>
+      <value>
+        <stringValue>Completed</stringValue>
+      </value>
+    </inputAssignments>
+    <inputAssignments>
+      <field>Completion_Percentage__c</field>
+      <value>
+        <numberValue>100</numberValue>
+      </value>
+    </inputAssignments>
+    <inputAssignments>
+      <field>Started_Date__c</field>
+      <value>
+        <elementReference>$Flow.CurrentDate</elementReference>
+      </value>
+    </inputAssignments>
+    <inputAssignments>
+      <field>Completed_Date__c</field>
+      <value>
+        <elementReference>$Flow.CurrentDate</elementReference>
+      </value>
+    </inputAssignments>
+    <object>LMS_Module_Progress__c</object>
+    <storeOutputAutomatically>true</storeOutputAutomatically>
+  </recordCreates>
+  <recordLookups>
+    <name>Get_Module</name>
+    <label>Get Quiz Module</label>
+    <locationX>0</locationX>
+    <locationY>0</locationY>
+    <assignNullValuesIfNoRecordsFound>false</assignNullValuesIfNoRecordsFound>
+    <connector>
+      <targetReference>Check_Module_Found</targetReference>
+    </connector>
+    <filterLogic>and</filterLogic>
+    <filters>
+      <field>Id</field>
+      <operator>EqualTo</operator>
+      <value>
+        <elementReference>Get_Quiz.Module__c</elementReference>
+      </value>
+    </filters>
+    <getFirstRecordOnly>true</getFirstRecordOnly>
+    <object>LMS_Module__c</object>
+    <storeOutputAutomatically>true</storeOutputAutomatically>
+  </recordLookups>
+  <recordLookups>
+    <name>Get_Existing_Module_Progress</name>
+    <label>Get Existing Module Progress</label>
+    <locationX>0</locationX>
+    <locationY>0</locationY>
+    <assignNullValuesIfNoRecordsFound>false</assignNullValuesIfNoRecordsFound>
+    <connector>
+      <targetReference>Check_Existing_Module_Progress</targetReference>
+    </connector>
+    <filterLogic>and</filterLogic>
+    <filters>
+      <field>Enrollment__c</field>
+      <operator>EqualTo</operator>
+      <value>
+        <elementReference>$Record.Enrollment__c</elementReference>
+      </value>
+    </filters>
+    <filters>
+      <field>Module__c</field>
+      <operator>EqualTo</operator>
+      <value>
+        <elementReference>Get_Module.Id</elementReference>
+      </value>
+    </filters>
+    <getFirstRecordOnly>true</getFirstRecordOnly>
+    <object>LMS_Module_Progress__c</object>
+    <storeOutputAutomatically>true</storeOutputAutomatically>
+  </recordLookups>
+  <recordLookups>
+    <name>Get_Active_Course_Modules</name>
+    <label>Get Active Course Modules</label>
+    <locationX>0</locationX>
+    <locationY>0</locationY>
+    <assignNullValuesIfNoRecordsFound>false</assignNullValuesIfNoRecordsFound>
+    <connector>
+      <targetReference>Loop_Active_Course_Modules</targetReference>
+    </connector>
+    <filterLogic>and</filterLogic>
+    <filters>
+      <field>Course__c</field>
+      <operator>EqualTo</operator>
+      <value>
+        <elementReference>Get_Enrollment.Course__c</elementReference>
+      </value>
+    </filters>
+    <filters>
+      <field>Is_Active__c</field>
+      <operator>EqualTo</operator>
+      <value>
+        <booleanValue>true</booleanValue>
+      </value>
+    </filters>
+    <getFirstRecordOnly>false</getFirstRecordOnly>
+    <object>LMS_Module__c</object>
+    <storeOutputAutomatically>true</storeOutputAutomatically>
+  </recordLookups>
+  <recordLookups>
+    <name>Get_Completed_Module_Progress</name>
+    <label>Get Completed Module Progress</label>
+    <locationX>0</locationX>
+    <locationY>0</locationY>
+    <assignNullValuesIfNoRecordsFound>false</assignNullValuesIfNoRecordsFound>
+    <connector>
+      <targetReference>Loop_Completed_Module_Progress</targetReference>
+    </connector>
+    <filterLogic>and</filterLogic>
+    <filters>
+      <field>Enrollment__c</field>
+      <operator>EqualTo</operator>
+      <value>
+        <elementReference>$Record.Enrollment__c</elementReference>
+      </value>
+    </filters>
+    <filters>
+      <field>Progress_Status__c</field>
+      <operator>EqualTo</operator>
+      <value>
+        <stringValue>Completed</stringValue>
+      </value>
+    </filters>
+    <getFirstRecordOnly>false</getFirstRecordOnly>
+    <object>LMS_Module_Progress__c</object>
+    <storeOutputAutomatically>true</storeOutputAutomatically>
+  </recordLookups>
   <recordLookups>
     <name>Get_Quiz</name>
     <label>Get Quiz</label>
@@ -405,7 +741,7 @@
     <locationX>0</locationX>
     <locationY>0</locationY>
     <connector>
-      <targetReference>END_ELEMENT</targetReference>
+      <targetReference>Get_Module</targetReference>
     </connector>
     <filterLogic>and</filterLogic>
     <filters>
@@ -419,6 +755,102 @@
       <field>Total_Points__c</field>
       <value>
         <elementReference>EnrollmentPointsTotal</elementReference>
+      </value>
+    </inputAssignments>
+    <object>LMS_Enrollment__c</object>
+  </recordUpdates>
+  <recordUpdates>
+    <name>Update_Module_Progress</name>
+    <label>Mark Module Completed</label>
+    <locationX>0</locationX>
+    <locationY>0</locationY>
+    <connector>
+      <targetReference>Get_Active_Course_Modules</targetReference>
+    </connector>
+    <filterLogic>and</filterLogic>
+    <filters>
+      <field>Id</field>
+      <operator>EqualTo</operator>
+      <value>
+        <elementReference>Get_Existing_Module_Progress.Id</elementReference>
+      </value>
+    </filters>
+    <inputAssignments>
+      <field>Progress_Status__c</field>
+      <value>
+        <stringValue>Completed</stringValue>
+      </value>
+    </inputAssignments>
+    <inputAssignments>
+      <field>Completion_Percentage__c</field>
+      <value>
+        <numberValue>100</numberValue>
+      </value>
+    </inputAssignments>
+    <inputAssignments>
+      <field>Completed_Date__c</field>
+      <value>
+        <elementReference>$Flow.CurrentDate</elementReference>
+      </value>
+    </inputAssignments>
+    <object>LMS_Module_Progress__c</object>
+  </recordUpdates>
+  <recordUpdates>
+    <name>Update_Enrollment_Completed</name>
+    <label>Update Completed Course Progress</label>
+    <locationX>0</locationX>
+    <locationY>0</locationY>
+    <connector>
+      <targetReference>END_ELEMENT</targetReference>
+    </connector>
+    <filterLogic>and</filterLogic>
+    <filters>
+      <field>Id</field>
+      <operator>EqualTo</operator>
+      <value>
+        <elementReference>$Record.Enrollment__c</elementReference>
+      </value>
+    </filters>
+    <inputAssignments>
+      <field>Completion_Percentage__c</field>
+      <value>
+        <elementReference>CourseCompletionPercentage</elementReference>
+      </value>
+    </inputAssignments>
+    <inputAssignments>
+      <field>Enrollment_Status__c</field>
+      <value>
+        <stringValue>Completed</stringValue>
+      </value>
+    </inputAssignments>
+    <object>LMS_Enrollment__c</object>
+  </recordUpdates>
+  <recordUpdates>
+    <name>Update_Enrollment_In_Progress</name>
+    <label>Update In-Progress Course Progress</label>
+    <locationX>0</locationX>
+    <locationY>0</locationY>
+    <connector>
+      <targetReference>END_ELEMENT</targetReference>
+    </connector>
+    <filterLogic>and</filterLogic>
+    <filters>
+      <field>Id</field>
+      <operator>EqualTo</operator>
+      <value>
+        <elementReference>$Record.Enrollment__c</elementReference>
+      </value>
+    </filters>
+    <inputAssignments>
+      <field>Completion_Percentage__c</field>
+      <value>
+        <elementReference>CourseCompletionPercentage</elementReference>
+      </value>
+    </inputAssignments>
+    <inputAssignments>
+      <field>Enrollment_Status__c</field>
+      <value>
+        <stringValue>In Progress</stringValue>
       </value>
     </inputAssignments>
     <object>LMS_Enrollment__c</object>
@@ -460,6 +892,22 @@
   </start>
   <status>Active</status>
   <runInMode>SystemModeWithoutSharing</runInMode>
+  <variables>
+    <name>ActiveModuleCount</name>
+    <dataType>Number</dataType>
+    <isCollection>false</isCollection>
+    <isInput>false</isInput>
+    <isOutput>false</isOutput>
+    <scale>0</scale>
+  </variables>
+  <variables>
+    <name>CompletedModuleCount</name>
+    <dataType>Number</dataType>
+    <isCollection>false</isCollection>
+    <isInput>false</isInput>
+    <isOutput>false</isOutput>
+    <scale>0</scale>
+  </variables>
   <variables>
     <name>CorrectCount</name>
     <dataType>Number</dataType>

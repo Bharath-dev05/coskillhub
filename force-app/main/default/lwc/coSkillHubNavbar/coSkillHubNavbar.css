@@ -30,18 +30,15 @@
   cursor: pointer;
 }
 
-.logo-icon {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #2563eb, #4f46e5);
-  color: #ffffff;
-  font-weight: 800;
-  font-size: 0.95rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+.brand-logo {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  object-fit: contain;
+  border: 1px solid #e4edfa;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 5px 14px rgba(37, 99, 235, 0.14);
 }
 
 .brand-text {
@@ -55,13 +52,6 @@
   color: #0f172a;
   letter-spacing: 0.02em;
   line-height: 1.1;
-}
-
-.brand-sub {
-  font-size: 0.65rem;
-  font-weight: 700;
-  color: #2563eb;
-  letter-spacing: 0.08em;
 }
 
 .nav-links {
@@ -145,47 +135,6 @@
   background: #ffe4e6;
 }
 
-.logo-icon {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  background: linear-gradient(135deg, #2563eb 0%, #60a5fa 100%);
-  box-shadow:
-    0 5px 14px rgba(37, 99, 235, 0.24),
-    inset 0 1px 0 rgba(255, 255, 255, 0.35);
-}
-
-.logo-icon::before,
-.logo-icon::after {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-}
-
-.logo-icon::before {
-  inset: 0 0 auto;
-  height: 48%;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.28),
-    rgba(255, 255, 255, 0)
-  );
-}
-
-.logo-icon::after {
-  top: -40%;
-  bottom: -40%;
-  left: 18%;
-  width: 30%;
-  transform: rotate(24deg);
-  background: linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0),
-    rgba(255, 255, 255, 0.2),
-    rgba(255, 255, 255, 0)
-  );
-}
-
 .nav-item {
   transition:
     color 180ms ease,
@@ -225,4 +174,123 @@ button {
 button:focus-visible {
   outline: 2px solid #60a5fa;
   outline-offset: 2px;
+}
+
+.top-nav {
+  position: sticky;
+  top: 0;
+  padding: 0.7rem clamp(0.75rem, 2vw, 1.5rem);
+  background: rgba(239, 246, 255, 0.82);
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: blur(18px);
+}
+
+.nav-container {
+  max-width: 1440px;
+  min-height: 68px;
+  padding: 0.65rem clamp(1rem, 2vw, 1.75rem);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  border-radius: 999px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.96),
+    rgba(248, 251, 255, 0.92)
+  );
+  box-shadow:
+    0 14px 38px rgba(32, 72, 132, 0.12),
+    inset 0 1px 0 #fff;
+  backdrop-filter: blur(20px);
+}
+
+.nav-links {
+  padding: 0.28rem;
+  gap: 0.2rem;
+  border: 1px solid #e8effa;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f8faff, #f2f6fd);
+}
+.nav-item {
+  border-radius: 999px;
+  padding: 0.65rem 1.2rem;
+}
+.nav-item.active {
+  color: #fff;
+  background: linear-gradient(135deg, #1670f5, #064bd1);
+  box-shadow: 0 5px 14px rgba(19, 94, 220, 0.24);
+}
+.nav-item.active:hover {
+  color: #fff;
+  background: linear-gradient(135deg, #1670f5, #064bd1);
+}
+.user-chip {
+  padding: 0.28rem 0.7rem 0.28rem 0.32rem;
+  background: linear-gradient(135deg, #f8fbff, #eef5ff);
+  box-shadow: inset 0 1px 0 #fff;
+  font-family: inherit;
+}
+.avatar-circle {
+  width: 32px;
+  height: 32px;
+}
+.avatar-icon {
+  --sds-c-icon-color-foreground-default: #ffffff;
+}
+.user-label {
+  max-width: none;
+  white-space: nowrap;
+}
+.logout-btn {
+  padding: 0.58rem 1rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fff, #fff7f8);
+}
+.logout-btn:hover {
+  border-color: #fda4af;
+  box-shadow: 0 5px 14px rgba(225, 29, 72, 0.12);
+}
+
+@media (max-width: 760px) {
+  .top-nav {
+    padding: 0.5rem;
+  }
+  .nav-container {
+    justify-content: center;
+    border-radius: 24px;
+  }
+  .brand-box {
+    margin-right: auto;
+  }
+  .nav-links {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+    overflow-x: auto;
+  }
+  .nav-item {
+    padding: 0.55rem 0.85rem;
+    white-space: nowrap;
+  }
+  .nav-right {
+    gap: 0.4rem;
+  }
+  .user-label {
+    max-width: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .nav-container {
+    padding: 0.6rem;
+  }
+  .brand-name {
+    font-size: 0.9rem;
+  }
+  .logout-btn {
+    padding: 0.5rem 0.75rem;
+  }
+  .nav-item {
+    padding: 0.55rem 0.55rem;
+    font-size: 0.8rem;
+  }
 }

@@ -42,17 +42,27 @@ export default class CoSkillHubMyLearning extends NavigationMixin(
     variables: "$profileVars"
   })
   wiredProfile({ data, errors }) {
-    if (data) {
-      const edges = data.uiapi.query.LMS_Learner_Profile__c.edges;
-      const profileId = edges.length > 0 ? edges[0].node.Id : null;
-      if (profileId !== this.learnerProfileId) {
-        this.hasLoadedEnrollments = false;
+    try {
+      if (data) {
+        const edges = data.uiapi.query.LMS_Learner_Profile__c.edges;
+        const profileId = edges.length > 0 ? edges[0].node.Id : null;
+        if (profileId !== this.learnerProfileId) {
+          this.hasLoadedEnrollments = false;
+        }
+        this.learnerProfileId = profileId;
+        if (!profileId) {
+          this.errorMessage = "Your learner profile could not be found.";
+        }
+      } else if (errors?.length) {
+        this.errorMessage = "Unable to load your learner profile.";
       }
-      this.learnerProfileId = profileId;
-      this.hasLoadedProfile = true;
-    } else if (errors) {
-      this.errorMessage = "Unable to load your learner profile.";
-      this.hasLoadedProfile = true;
+    } catch (error) {
+      this.errorMessage =
+        error?.message || "Unable to load your learner profile.";
+    } finally {
+      if (data || errors?.length) {
+        this.hasLoadedProfile = true;
+      }
     }
   }
 
@@ -91,21 +101,27 @@ export default class CoSkillHubMyLearning extends NavigationMixin(
     `
   })
   wiredCourses({ data, errors }) {
-    if (data) {
-      this.courses = data.uiapi.query.LMS_Course__c.edges.map((edge) => ({
-        id: edge.node.Id,
-        name: edge.node.Name.value,
-        category:
-          edge.node.Course_Category__c?.displayValue ||
-          edge.node.Course_Category__c?.value ||
-          "Track",
-        description: edge.node.Course_Description__c?.value || "",
-        totalModules: edge.node.Total_Modules__c?.value ?? 0
-      }));
-      this.hasLoadedCourses = true;
-    } else if (errors) {
-      this.errorMessage = "Unable to load courses.";
-      this.hasLoadedCourses = true;
+    try {
+      if (data) {
+        this.courses = data.uiapi.query.LMS_Course__c.edges.map((edge) => ({
+          id: edge.node.Id,
+          name: edge.node.Name.value,
+          category:
+            edge.node.Course_Category__c?.displayValue ||
+            edge.node.Course_Category__c?.value ||
+            "Track",
+          description: edge.node.Course_Description__c?.value || "",
+          totalModules: edge.node.Total_Modules__c?.value ?? 0
+        }));
+      } else if (errors?.length) {
+        this.errorMessage = "Unable to load courses.";
+      }
+    } catch (error) {
+      this.errorMessage = error?.message || "Unable to load courses.";
+    } finally {
+      if (data || errors?.length) {
+        this.hasLoadedCourses = true;
+      }
     }
   }
 
@@ -143,20 +159,27 @@ export default class CoSkillHubMyLearning extends NavigationMixin(
     variables: "$enrollmentVars"
   })
   wiredEnrollments({ data, errors }) {
-    if (data) {
-      this.enrollments = deduplicateEnrollments(
-        data.uiapi.query.LMS_Enrollment__c.edges.map((edge) => ({
-          id: edge.node.Id,
-          courseId: edge.node.Course__c?.value,
-          status: edge.node.Enrollment_Status__c?.value || "In Progress",
-          enrolledDate: edge.node.Enrollment_Date__c?.value || "",
-          completion: edge.node.Completion_Percentage__c?.value ?? 0
-        }))
-      );
-      this.hasLoadedEnrollments = true;
-    } else if (errors) {
-      this.errorMessage = "Unable to load your course enrollments.";
-      this.hasLoadedEnrollments = true;
+    try {
+      if (data) {
+        this.enrollments = deduplicateEnrollments(
+          data.uiapi.query.LMS_Enrollment__c.edges.map((edge) => ({
+            id: edge.node.Id,
+            courseId: edge.node.Course__c?.value,
+            status: edge.node.Enrollment_Status__c?.value || "In Progress",
+            enrolledDate: edge.node.Enrollment_Date__c?.value || "",
+            completion: edge.node.Completion_Percentage__c?.value ?? 0
+          }))
+        );
+      } else if (errors?.length) {
+        this.errorMessage = "Unable to load your course enrollments.";
+      }
+    } catch (error) {
+      this.errorMessage =
+        error?.message || "Unable to load your course enrollments.";
+    } finally {
+      if (data || errors?.length) {
+        this.hasLoadedEnrollments = true;
+      }
     }
   }
 

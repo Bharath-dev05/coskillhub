@@ -72,24 +72,31 @@ export default class CoSkillHubProfile extends LightningElement {
     variables: "$profileVars"
   })
   wiredProfile({ data, errors }) {
-    if (data) {
-      const edges = data.uiapi.query.LMS_Learner_Profile__c.edges;
-      const profileId = edges.length > 0 ? edges[0].node.Id : null;
-      if (profileId !== this.learnerProfileId) {
-        this.hasLoadedEnrollments = false;
-        this.hasLoadedAttempts = false;
+    try {
+      if (data) {
+        const edges = data.uiapi.query.LMS_Learner_Profile__c.edges;
+        const profileId = edges.length > 0 ? edges[0].node.Id : null;
+        if (profileId !== this.learnerProfileId) {
+          this.hasLoadedEnrollments = false;
+          this.hasLoadedAttempts = false;
+        }
+        if (edges.length > 0) {
+          this.learnerProfileId = profileId;
+          this.learnerProfileName = edges[0].node.Name.value;
+        } else {
+          this.learnerProfileId = null;
+          this.learnerProfileName = "";
+        }
+      } else if (errors?.length) {
+        this.errorMessage = "Unable to load your learner profile.";
       }
-      if (edges.length > 0) {
-        this.learnerProfileId = profileId;
-        this.learnerProfileName = edges[0].node.Name.value;
-      } else {
-        this.learnerProfileId = null;
-        this.learnerProfileName = "";
+    } catch (error) {
+      this.errorMessage =
+        error?.message || "Unable to load your learner profile.";
+    } finally {
+      if (data || errors?.length) {
+        this.hasLoadedProfile = true;
       }
-      this.hasLoadedProfile = true;
-    } else if (errors) {
-      this.errorMessage = "Unable to load your learner profile.";
-      this.hasLoadedProfile = true;
     }
   }
 
@@ -135,22 +142,27 @@ export default class CoSkillHubProfile extends LightningElement {
     variables: "$enrollmentVars"
   })
   wiredEnrollments({ data, errors }) {
-    if (data) {
-      this.enrollments = deduplicateEnrollments(
-        data.uiapi.query.LMS_Enrollment__c.edges.map((edge) => ({
-          id: edge.node.Id,
-          courseId: edge.node.Course__c?.value,
-          enrolledDate: edge.node.Enrollment_Date__c?.value || "",
-          status: edge.node.Enrollment_Status__c?.value || "In Progress",
-          completion: edge.node.Completion_Percentage__c?.value ?? 0,
-          points: edge.node.Total_Points__c?.value ?? 0
-        }))
-      );
-      this.hasLoadedEnrollments = true;
-      this.hasLoadedAttempts = false;
-    } else if (errors) {
-      this.errorMessage = "Unable to load your enrollments.";
-      this.hasLoadedEnrollments = true;
+    try {
+      if (data) {
+        this.enrollments = deduplicateEnrollments(
+          data.uiapi.query.LMS_Enrollment__c.edges.map((edge) => ({
+            id: edge.node.Id,
+            courseId: edge.node.Course__c?.value,
+            enrolledDate: edge.node.Enrollment_Date__c?.value || "",
+            status: edge.node.Enrollment_Status__c?.value || "In Progress",
+            completion: edge.node.Completion_Percentage__c?.value ?? 0,
+            points: edge.node.Total_Points__c?.value ?? 0
+          }))
+        );
+      } else if (errors?.length) {
+        this.errorMessage = "Unable to load your enrollments.";
+      }
+    } catch (error) {
+      this.errorMessage = error?.message || "Unable to load your enrollments.";
+    } finally {
+      if (data || errors?.length) {
+        this.hasLoadedEnrollments = true;
+      }
     }
   }
 
@@ -160,11 +172,13 @@ export default class CoSkillHubProfile extends LightningElement {
 
   @wire(graphql, {
     query: gql`
-      query GetQuizHistory($enrollmentIds: [ID]) {
+      query GetQuizHistory($profileId: ID) {
         uiapi {
           query {
             LMS_Quiz_Attempt__c(
-              where: { Enrollment__c: { in: $enrollmentIds } }
+              where: {
+                Enrollment__r: { Learner_Profile__c: { eq: $profileId } }
+              }
               orderBy: { Attempt_Date__c: { order: DESC } }
               first: 50
             ) {
@@ -173,6 +187,23 @@ export default class CoSkillHubProfile extends LightningElement {
                   Id
                   Name {
                     value
+                  }
+                  Quiz__r {
+                    Name {
+                      value
+                    }
+                    Module__r {
+                      Name {
+                        value
+                      }
+                    }
+                  }
+                  Enrollment__r {
+                    Course__r {
+                      Name {
+                        value
+                      }
+                    }
                   }
                   Attempt_Date__c {
                     value
@@ -183,7 +214,13 @@ export default class CoSkillHubProfile extends LightningElement {
                   Score_Percentage__c {
                     value
                   }
+                  Total_Possible_Points__c {
+                    value
+                  }
                   Is_Passed__c {
+                    value
+                  }
+                  Attempt_Status__c {
                     value
                   }
                 }
@@ -196,31 +233,47 @@ export default class CoSkillHubProfile extends LightningElement {
     variables: "$attemptVars"
   })
   wiredAttempts({ data, errors }) {
-    if (data) {
-      this.quizAttempts = data.uiapi.query.LMS_Quiz_Attempt__c.edges.map(
-        (edge) => ({
-          id: edge.node.Id,
-          name: edge.node.Name.value,
-          date: edge.node.Attempt_Date__c?.value
-            ? edge.node.Attempt_Date__c.value.split("T")[0]
-            : "",
-          score: edge.node.Score__c?.value ?? 0,
-          scorePct: edge.node.Score_Percentage__c?.value ?? 0,
-          statusLabel: edge.node.Is_Passed__c?.value ? "Passed" : "Completed",
-          badgeClass: edge.node.Is_Passed__c?.value ? "q-badge pass" : "q-badge"
-        })
-      );
-      this.hasLoadedAttempts = true;
-    } else if (errors) {
-      this.errorMessage = "Unable to load your quiz history.";
-      this.hasLoadedAttempts = true;
+    try {
+      if (data) {
+        this.quizAttempts = data.uiapi.query.LMS_Quiz_Attempt__c.edges.map(
+          (edge) => ({
+            id: edge.node.Id,
+            quizName: edge.node.Quiz__r?.Name?.value || "Quiz",
+            moduleName: edge.node.Quiz__r?.Module__r?.Name?.value || "Module",
+            courseName:
+              edge.node.Enrollment__r?.Course__r?.Name?.value || "Course",
+            date: edge.node.Attempt_Date__c?.value
+              ? edge.node.Attempt_Date__c.value.split("T")[0]
+              : "",
+            score: edge.node.Score__c?.value ?? 0,
+            scorePct: edge.node.Score_Percentage__c?.value ?? 0,
+            totalPoints: edge.node.Total_Possible_Points__c?.value ?? 0,
+            isEvaluated: edge.node.Attempt_Status__c?.value === "Evaluated",
+            statusLabel:
+              edge.node.Attempt_Status__c?.value === "Evaluated"
+                ? edge.node.Is_Passed__c?.value
+                  ? "Passed"
+                  : "Evaluated"
+                : "Grading",
+            badgeClass: edge.node.Is_Passed__c?.value
+              ? "q-badge pass"
+              : "q-badge"
+          })
+        );
+      } else if (errors?.length) {
+        this.errorMessage = "Unable to load your quiz history.";
+      }
+    } catch (error) {
+      this.errorMessage = error?.message || "Unable to load your quiz history.";
+    } finally {
+      if (data || errors?.length) {
+        this.hasLoadedAttempts = true;
+      }
     }
   }
 
   get attemptVars() {
-    return {
-      enrollmentIds: this.enrollments.map((enrollment) => enrollment.id)
-    };
+    return { profileId: this.learnerProfileId };
   }
 
   get isInitialLoading() {
@@ -228,7 +281,7 @@ export default class CoSkillHubProfile extends LightningElement {
       !this.hasLoadedUserRecord ||
       !this.hasLoadedProfile ||
       (Boolean(this.learnerProfileId) && !this.hasLoadedEnrollments) ||
-      (this.enrollments.length > 0 && !this.hasLoadedAttempts)
+      (Boolean(this.learnerProfileId) && !this.hasLoadedAttempts)
     );
   }
 
@@ -251,14 +304,17 @@ export default class CoSkillHubProfile extends LightningElement {
   }
 
   get avgQuizScore() {
-    if (this.quizAttempts.length === 0) {
+    const evaluatedAttempts = this.quizAttempts.filter(
+      (attempt) => attempt.isEvaluated
+    );
+    if (evaluatedAttempts.length === 0) {
       return 0;
     }
-    const total = this.quizAttempts.reduce(
+    const total = evaluatedAttempts.reduce(
       (sum, attempt) => sum + attempt.scorePct,
       0
     );
-    return Math.round(total / this.quizAttempts.length);
+    return Math.round(total / evaluatedAttempts.length);
   }
 
   get hasQuizHistory() {

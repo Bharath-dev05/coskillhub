@@ -1,14 +1,17 @@
 <template>
   <div class="page-wrapper">
     <template if:true={isInitialLoading}>
-      <lightning-spinner
-        alternative-text="Loading courses..."
-        size="large"
-      ></lightning-spinner>
+      <div class="home-loading" role="status">
+        <lightning-spinner
+          alternative-text="Loading dashboard and courses..."
+          size="large"
+        ></lightning-spinner>
+        <p>Loading dashboard and courses...</p>
+      </div>
     </template>
 
     <template if:false={isInitialLoading}>
-      <template if:true={isLoading}>
+      <template if:true={isEnrolling}>
         <lightning-spinner
           alternative-text="Enrolling in course..."
           size="medium"
@@ -38,22 +41,71 @@
           </button>
         </div>
 
+        <img
+          class="hero-illustration"
+          src={heroArtworkUrl}
+          alt=""
+          aria-hidden="true"
+        />
+
         <div class="kpi-row">
           <div class="kpi-box">
+            <span class="kpi-icon-wrap">
+              <lightning-icon
+                icon-name="utility:apps"
+                size="small"
+                alternative-text=""
+                class="kpi-icon"
+              ></lightning-icon>
+            </span>
             <span class="kpi-num">{totalEnrolledCount}</span>
             <span class="kpi-title">Enrolled Courses</span>
           </div>
           <div class="kpi-box">
+            <span class="kpi-icon-wrap">
+              <lightning-icon
+                icon-name="utility:clock"
+                size="small"
+                alternative-text=""
+                class="kpi-icon"
+              ></lightning-icon>
+            </span>
             <span class="kpi-num">{inProgressCoursesCount}</span>
             <span class="kpi-title">In Progress</span>
           </div>
           <div class="kpi-box">
+            <span class="kpi-icon-wrap">
+              <lightning-icon
+                icon-name="utility:success"
+                size="small"
+                alternative-text=""
+                class="kpi-icon"
+              ></lightning-icon>
+            </span>
             <span class="kpi-num">{completedCoursesCount}</span>
             <span class="kpi-title">Completed Courses</span>
           </div>
           <div class="kpi-box">
+            <span class="kpi-icon-wrap">
+              <lightning-icon
+                icon-name="utility:chart"
+                size="small"
+                alternative-text=""
+                class="kpi-icon"
+              ></lightning-icon>
+            </span>
             <span class="kpi-num">{overallProgressPercent}%</span>
             <span class="kpi-title">Overall Progress</span>
+            <div
+              class="kpi-progress-track"
+              role="progressbar"
+              aria-label="Overall course progress"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow={overallProgressPercent}
+            >
+              <div class="kpi-progress-fill" style={overallProgressStyle}></div>
+            </div>
           </div>
         </div>
       </section>
@@ -99,102 +151,119 @@
         </section>
       </template>
 
-      <div class="main-split catalog-anchor">
-        <section class="catalog-column">
-          <div class="section-head">
-            <div>
-              <h2>Explore Courses</h2>
-              <span class="section-hint">
-                Select a track to enroll or continue
-              </span>
+      <div class="dashboard-sections">
+        <div class="catalog-anchor">
+          <section class="catalog-column">
+            <div class="section-head">
+              <div>
+                <h2>Explore Courses</h2>
+                <span class="section-hint">
+                  Select a track to enroll or continue
+                </span>
+              </div>
+              <input
+                type="text"
+                placeholder="What do you want to learn?"
+                value={searchQuery}
+                oninput={handleSearchChange}
+                class="search-field"
+              />
             </div>
-            <input
-              type="text"
-              placeholder="What do you want to learn?"
-              value={searchQuery}
-              oninput={handleSearchChange}
-              class="search-field"
-            />
-          </div>
 
-          <div class="pills-row">
-            <template for:each={categoryPills} for:item="pill">
-              <button
-                key={pill.value}
-                class={pill.cssClass}
-                data-value={pill.value}
-                onclick={handleCategoryClick}
-              >
-                {pill.label}
-              </button>
-            </template>
-          </div>
+            <div class="pills-row">
+              <template for:each={categoryPills} for:item="pill">
+                <button
+                  key={pill.value}
+                  class={pill.cssClass}
+                  data-value={pill.value}
+                  onclick={handleCategoryClick}
+                >
+                  {pill.label}
+                </button>
+              </template>
+            </div>
 
-          <div class="cards-grid">
-            <template for:each={exploreCourses} for:item="course">
-              <article key={course.id} class="course-card">
-                <div class="card-thumb">
-                  <template if:true={course.imageUrl}>
-                    <img src={course.imageUrl} alt={course.name} />
-                  </template>
-                  <template if:false={course.imageUrl}>
-                    <div class="thumb-gradient">{course.categoryLabel}</div>
-                  </template>
-                  <span class="thumb-badge"> {course.categoryLabel} </span>
-                </div>
-
-                <div class="card-content">
-                  <h3 class="course-name">{course.name}</h3>
-                  <p class="course-desc">{course.description}</p>
-
-                  <template if:true={course.isEnrolled}>
-                    <div class="mini-bar-wrap">
-                      <div class="track-bar">
-                        <div
-                          class="track-fill"
-                          style={course.progressStyle}
-                        ></div>
-                      </div>
-                      <span class="pct-label"> {course.progress}% </span>
-                    </div>
-                  </template>
-
-                  <div class="card-bottom">
-                    <span class="mod-count"> {course.moduleCountLabel} </span>
-                    <button
-                      class={course.btnClass}
-                      data-id={course.id}
-                      onclick={handleCourseAction}
-                      disabled={disableCourseActions}
-                    >
-                      {course.actionLabel}
-                    </button>
+            <div class="cards-grid">
+              <template for:each={exploreCourses} for:item="course">
+                <article key={course.id} class="course-card">
+                  <div class="card-thumb">
+                    <template if:true={course.imageUrl}>
+                      <img src={course.imageUrl} alt="" />
+                    </template>
+                    <template if:false={course.imageUrl}>
+                      <div class="thumb-gradient">{course.categoryLabel}</div>
+                    </template>
+                    <span class="thumb-badge"> {course.categoryLabel} </span>
                   </div>
-                </div>
-              </article>
-            </template>
-          </div>
-        </section>
 
-        <aside class="leaderboard-column">
+                  <div class="card-content">
+                    <h3 class="course-name">{course.name}</h3>
+                    <p class="course-desc">{course.description}</p>
+
+                    <template if:true={course.isEnrolled}>
+                      <div class="mini-bar-wrap">
+                        <div class="track-bar">
+                          <div
+                            class="track-fill"
+                            style={course.progressStyle}
+                          ></div>
+                        </div>
+                        <span class="pct-label"> {course.progress}% </span>
+                      </div>
+                    </template>
+
+                    <div class="card-bottom">
+                      <span class="mod-count"> {course.moduleCountLabel} </span>
+                      <button
+                        class={course.btnClass}
+                        data-id={course.id}
+                        onclick={handleCourseAction}
+                        disabled={disableCourseActions}
+                      >
+                        {course.actionLabel}
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              </template>
+            </div>
+          </section>
+        </div>
+
+        <section
+          class="leaderboard-section"
+          aria-labelledby="leaderboard-title"
+        >
           <div class="leaderboard-card">
             <div class="lb-head">
-              <h3>
-                <lightning-icon
-                  icon-name="utility:chart"
-                  size="x-small"
-                  alternative-text=""
-                  class="heading-icon"
-                ></lightning-icon>
-                Top Learners
-              </h3>
-              <span class="lb-sub">Sample data</span>
+              <div>
+                <h3 id="leaderboard-title">
+                  <lightning-icon
+                    icon-name="utility:chart"
+                    size="x-small"
+                    alternative-text=""
+                    class="heading-icon"
+                  ></lightning-icon>
+                  Top Learners
+                </h3>
+                <span class="section-hint">
+                  Celebrating progress across the learning community
+                </span>
+              </div>
+              <span class="lb-sub">Sample leaderboard</span>
             </div>
 
-            <div class="lb-list">
+            <div class="lb-column-head" aria-hidden="true">
+              <span>Rank</span>
+              <span>Participant</span>
+              <span>Points</span>
+            </div>
+
+            <div class="lb-list" role="list">
               <template for:each={leaderboard} for:item="row">
-                <div key={row.rank} class="lb-row">
+                <div key={row.rank} class="lb-row" role="listitem">
                   <span class="lb-rank">
+                    {row.badge}
                     <template if:true={row.badgeIconName}>
                       <lightning-icon
                         icon-name={row.badgeIconName}
@@ -203,18 +272,35 @@
                         class="lb-award"
                       ></lightning-icon>
                     </template>
-                    {row.badge}
                   </span>
-                  <div class="lb-info">
-                    <strong>{row.name}</strong>
-                    <span>{row.track}</span>
+                  <div class="lb-person">
+                    <span class="lb-avatar">
+                      <lightning-icon
+                        icon-name="utility:user"
+                        size="x-small"
+                        alternative-text=""
+                        class="lb-avatar-icon"
+                      ></lightning-icon>
+                    </span>
+                    <div class="lb-info">
+                      <strong>{row.name}</strong>
+                      <span>{row.track}</span>
+                    </div>
                   </div>
-                  <span class="lb-pts">{row.points}</span>
+                  <span class="lb-pts">
+                    <lightning-icon
+                      icon-name="utility:favorite"
+                      size="xx-small"
+                      alternative-text=""
+                      class="lb-points-icon"
+                    ></lightning-icon>
+                    {row.points}
+                  </span>
                 </div>
               </template>
             </div>
           </div>
-        </aside>
+        </section>
       </div>
     </template>
   </div>
