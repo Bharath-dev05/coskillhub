@@ -1,5 +1,6 @@
 <template>
   <div class="detail-wrapper">
+    <!-- Hold the page until the selected course and its learner data are loaded. -->
     <template if:true={isInitialLoading}>
       <div class="detail-loading" role="status">
         <lightning-spinner
@@ -11,13 +12,7 @@
     </template>
 
     <template if:false={isInitialLoading}>
-      <template if:true={isBusy}>
-        <lightning-spinner
-          alternative-text={busyAlternativeText}
-          size="medium"
-        ></lightning-spinner>
-      </template>
-
+      <!-- Return to the catalog and switch between enrolled courses. -->
       <div class="breadcrumb-row">
         <button class="back-btn" onclick={handleBackHome}>
           <lightning-icon
@@ -48,16 +43,19 @@
         </div>
       </template>
 
+      <!-- Show any course, enrollment, or note action errors. -->
       <template if:true={errorMessage}>
         <p class="err-msg" role="alert">{errorMessage}</p>
       </template>
 
       <template if:true={course}>
+        <!-- Course overview banner, learning highlights, and progress summary. -->
         <section class="course-hero">
           <div class="hero-left">
             <span class="cat-pill">{course.category}</span>
             <h1 class="course-title">{course.name}</h1>
             <p class="course-lead">{course.description}</p>
+            <!-- Tabs switch the panel between course details, modules, and notes. -->
             <div
               class="learning-stickers"
               aria-label="Course learning highlights"
@@ -211,6 +209,7 @@
           </button>
         </div>
 
+        <!-- Course objectives and learning outcomes. -->
         <template if:true={isDetailsTab}>
           <div
             class="tab-panel"
@@ -229,6 +228,7 @@
           </div>
         </template>
 
+        <!-- Ordered module list with progress state and lesson navigation. -->
         <template if:true={isModulesTab}>
           <div
             class="tab-panel"
@@ -273,6 +273,7 @@
           </div>
         </template>
 
+        <!-- Note editor, save/delete feedback, and saved course notes. -->
         <template if:true={isNotesTab}>
           <div
             class="tab-panel"
@@ -280,43 +281,97 @@
             role="tabpanel"
             aria-labelledby="notes-tab"
           >
-            <div class="panel-card slds-m-bottom_medium">
-              <h2>Add / Edit Personal Note</h2>
+            <div
+              class="panel-card note-composer slds-m-bottom_medium"
+              aria-busy={isNoteActionInProgress}
+            >
+              <div class="note-composer-heading">
+                <span class="note-composer-icon">
+                  <lightning-icon
+                    icon-name="utility:edit"
+                    size="small"
+                    alternative-text=""
+                    class="note-heading-icon"
+                  ></lightning-icon>
+                </span>
+                <div>
+                  <p class="note-composer-eyebrow">COURSE NOTEBOOK</p>
+                  <h2>Add / Edit Personal Note</h2>
+                  <p class="note-composer-intro">
+                    Choose a module from this course, then capture your
+                    takeaways, ideas, and questions.
+                  </p>
+                </div>
+              </div>
+              <template if:true={noteFeedback}>
+                <p class={noteFeedbackClass} role={noteFeedbackRole}>
+                  {noteFeedback}
+                </p>
+              </template>
+              <template if:true={isNoteActionInProgress}>
+                <p
+                  class="note-action-progress"
+                  role="status"
+                  aria-live="polite"
+                >
+                  <span
+                    class="button-loading-indicator"
+                    aria-hidden="true"
+                  ></span>
+                  {noteActionLabel}
+                </p>
+              </template>
               <div class="note-form-grid">
                 <lightning-combobox
-                  label="Select Module"
+                  label="Course Module"
+                  placeholder="Choose a module"
                   value={selectedModuleIdForNote}
                   options={moduleOptions}
+                  required
+                  disabled={isNoteSaveDisabled}
+                  data-note-module
                   onchange={handleNoteModuleChange}
                 ></lightning-combobox>
                 <lightning-input
                   label="Note Title"
+                  placeholder="Give this note a clear title"
                   value={noteTitle}
+                  required
+                  disabled={isNoteActionInProgress}
+                  data-note-title
                   onchange={handleNoteTitleChange}
                 ></lightning-input>
               </div>
+              <template if:false={hasAvailableNoteModules}>
+                <p class="note-empty-modules" role="status">
+                  No active modules are available for this course yet.
+                </p>
+              </template>
               <div class="note-content-field">
                 <label class="note-content-label" for="noteContentInput">
-                  Note Content
+                  Your Notes
                 </label>
                 <textarea
                   id="noteContentInput"
                   class="note-textarea"
                   value={noteContent}
                   oninput={handleNoteContentChange}
-                  rows="4"
-                  placeholder="Write your takeaways, ideas, and questions..."
+                  rows="10"
+                  placeholder="Start writing here. The note area will grow with your ideas..."
                   aria-label="Note Content"
+                  aria-describedby="note-resize-hint"
+                  disabled={isNoteActionInProgress}
                 ></textarea>
               </div>
-              <p class="note-resize-hint">
-                The writing area expands as you add more lines.
+              <p class="note-resize-hint" id="note-resize-hint">
+                The writing area grows automatically as your note gets longer.
               </p>
               <div class="form-actions">
                 <button
                   class="save-note-btn"
                   onclick={handleSaveNote}
-                  disabled={isBusy}
+                  disabled={isNoteSaveDisabled}
+                  aria-busy={isSavingNote}
                 >
                   <template if:true={isSavingNote}>
                     <span
@@ -330,7 +385,7 @@
                   <button
                     class="cancel-btn"
                     onclick={handleCancelEdit}
-                    disabled={isSavingNote}
+                    disabled={isNoteActionInProgress}
                   >
                     Cancel
                   </button>
@@ -338,44 +393,67 @@
               </div>
             </div>
 
-            <div class="notes-list">
-              <template for:each={courseNotes} for:item="note">
-                <div key={note.id} class="note-card">
-                  <div class="note-head">
-                    <div>
-                      <span class="note-mod-tag"> {note.moduleName} </span>
-                      <h4>{note.title}</h4>
-                    </div>
-                    <div class="note-btns">
-                      <button
-                        class="icon-link"
-                        data-id={note.id}
-                        onclick={handleEditNote}
-                        disabled={isBusy}
-                      >
-                        Edit
-                      </button>
-                      <button
-                        class="icon-link danger"
-                        data-id={note.id}
-                        onclick={handleDeleteNote}
-                        disabled={isBusy}
-                      >
-                        <template if:true={note.isDeleting}>
-                          <span
-                            class="button-loading-indicator"
-                            aria-hidden="true"
-                          ></span>
-                          Deleting...
-                        </template>
-                        <template if:false={note.isDeleting}>Delete</template>
-                      </button>
-                    </div>
-                  </div>
-                  <p>{note.content}</p>
+            <template if:true={hasCourseNotes}>
+              <!-- Notes are grouped with the module they belong to. -->
+              <div class="saved-notes-heading">
+                <div>
+                  <h3>Saved course notes</h3>
+                  <p>Your notes are grouped by the module they belong to.</p>
                 </div>
-              </template>
-            </div>
+                <span class="saved-notes-count">{courseNoteCount}</span>
+              </div>
+              <div class="notes-list">
+                <template for:each={courseNotes} for:item="note">
+                  <div key={note.id} class="note-card">
+                    <div class="note-head">
+                      <div>
+                        <span class="note-mod-tag"> {note.moduleName} </span>
+                        <h4>{note.title}</h4>
+                      </div>
+                      <div class="note-btns">
+                        <button
+                          class="icon-link"
+                          data-id={note.id}
+                          onclick={handleEditNote}
+                          disabled={isNoteActionInProgress}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          class="icon-link danger"
+                          data-id={note.id}
+                          onclick={handleDeleteNote}
+                          disabled={isNoteActionInProgress}
+                          aria-busy={note.isDeleting}
+                        >
+                          <template if:true={note.isDeleting}>
+                            <span
+                              class="button-loading-indicator"
+                              aria-hidden="true"
+                            ></span>
+                            Deleting note...
+                          </template>
+                          <template if:false={note.isDeleting}>Delete</template>
+                        </button>
+                      </div>
+                    </div>
+                    <p>{note.content}</p>
+                  </div>
+                </template>
+              </div>
+            </template>
+            <template if:true={showNotesEmptyState}>
+              <!-- Explain the empty state after the notes query has completed. -->
+              <div class="notes-empty-state">
+                <lightning-icon
+                  icon-name="utility:edit"
+                  size="small"
+                  alternative-text=""
+                ></lightning-icon>
+                <h3>Your course notes will appear here</h3>
+                <p>Save your first note to keep your learning organized.</p>
+              </div>
+            </template>
           </div>
         </template>
       </template>

@@ -15,6 +15,7 @@ import courseArtworkMce from "@salesforce/resourceUrl/coSkillHubCourseArtworkMce
 import courseArtworkMcp from "@salesforce/resourceUrl/coSkillHubCourseArtworkMcp";
 import courseBannerArtwork from "@salesforce/resourceUrl/coSkillHubBannerArtwork";
 
+// Catalog filters shown above the course cards.
 const CATEGORY_TABS = [
   { label: "All Courses", value: "ALL" },
   { label: "MCN", value: "MCN" },
@@ -25,12 +26,14 @@ const CATEGORY_TABS = [
   { label: "Loyalty Cloud", value: "Loyalty Cloud" }
 ];
 
+// Use branded artwork when a course record has no custom image.
 const COURSE_ARTWORK_BY_CATEGORY = {
   MCN: courseArtworkMcn,
   MCE: courseArtworkMce,
   MCP: courseArtworkMcp
 };
 
+// Demonstration leaderboard rows; these are sample data, not live rankings.
 const STATIC_LEADERBOARD = [
   {
     rank: 1,
@@ -73,6 +76,7 @@ const STATIC_LEADERBOARD = [
 ];
 
 export default class CoSkillHubHome extends NavigationMixin(LightningElement) {
+  // Hold the learner's profile, catalog, enrollment, and dashboard state.
   userId = USER_ID;
   learnerProfileId;
   heroArtworkUrl = courseBannerArtwork;
@@ -89,6 +93,7 @@ export default class CoSkillHubHome extends NavigationMixin(LightningElement) {
   wiredEnrollmentsResult;
   leaderboard = STATIC_LEADERBOARD;
 
+  // Read the Salesforce user's name for the personalized welcome message.
   @wire(getRecord, {
     recordId: "$userId",
     fields: [USER_NAME_FIELD]
@@ -99,6 +104,7 @@ export default class CoSkillHubHome extends NavigationMixin(LightningElement) {
     return getFieldValue(this.userRecord.data, USER_NAME_FIELD) || "Learner";
   }
 
+  // Resolve the LMS learner profile that owns this user's enrollments.
   @wire(graphql, {
     query: gql`
       query GetLearnerProfileByOwner($userId: ID!) {
@@ -150,6 +156,7 @@ export default class CoSkillHubHome extends NavigationMixin(LightningElement) {
     return { userId: this.userId };
   }
 
+  // Load active courses and normalize their fields for the catalog UI.
   @wire(graphql, {
     query: gql`
       query GetAllCourses {
@@ -217,6 +224,7 @@ export default class CoSkillHubHome extends NavigationMixin(LightningElement) {
     }
   }
 
+  // Load this learner's enrollments and remove duplicate course entries.
   @wire(graphql, {
     query: gql`
       query GetLearnerEnrollments($profileId: ID) {
@@ -280,6 +288,7 @@ export default class CoSkillHubHome extends NavigationMixin(LightningElement) {
     return { profileId: this.learnerProfileId };
   }
 
+  // Derive loading state, dashboard KPIs, and the course-card view models.
   get isInitialLoading() {
     return (
       !this.hasLoadedProfile ||
@@ -412,6 +421,7 @@ export default class CoSkillHubHome extends NavigationMixin(LightningElement) {
       });
   }
 
+  // Catalog interactions: scroll, filter, search, enroll, and open a course.
   handleScrollToCatalog() {
     const catalog = this.template.querySelector(".catalog-anchor");
     if (catalog) {

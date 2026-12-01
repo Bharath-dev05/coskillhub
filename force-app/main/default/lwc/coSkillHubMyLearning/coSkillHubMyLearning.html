@@ -1,5 +1,6 @@
 <template>
   <div class="ml-wrapper">
+    <!-- Wait for learner, course, and enrollment data before rendering the page. -->
     <template if:true={isInitialLoading}>
       <div class="ml-loading" role="status">
         <lightning-spinner
@@ -11,6 +12,7 @@
     </template>
 
     <template if:false={isInitialLoading}>
+      <!-- Introduce the learner's enrolled-course dashboard. -->
       <section class="ml-hero">
         <h1>My Learning</h1>
         <p>
@@ -19,10 +21,12 @@
         </p>
       </section>
 
+      <!-- Show data-access errors without hiding the course list. -->
       <template if:true={errorMessage}>
         <p class="err-msg" role="alert">{errorMessage}</p>
       </template>
 
+      <!-- Switch the course list between all, active, and completed enrollments. -->
       <div class="filter-bar">
         <button class={allTabClass} data-filter="ALL" onclick={handleFilter}>
           All Enrolled ({allEnrolledCards.length})
@@ -43,6 +47,7 @@
         </button>
       </div>
 
+      <!-- Render cards for courses matching the selected filter. -->
       <template if:true={hasCourses}>
         <div class="ml-grid">
           <template for:each={filteredCards} for:item="card">
@@ -80,6 +85,7 @@
         </div>
       </template>
 
+      <!-- Offer a path back to the catalog when the selected view is empty. -->
       <template if:false={hasCourses}>
         <div class="empty-box">
           <h3>No courses in this view yet</h3>

@@ -41,8 +41,9 @@ export default class CoSkillHubCourseDetail extends NavigationMixin(
   noteContent = "";
   editingNoteId = null;
   deletingNoteId = null;
-  isBusy = false;
   isSavingNote = false;
+  noteFeedback = "";
+  noteFeedbackType = "";
   errorMessage = "";
   hasLoadedProfile = false;
   hasLoadedAllCourses = false;
@@ -51,9 +52,11 @@ export default class CoSkillHubCourseDetail extends NavigationMixin(
   hasLoadedCurrentEnrollment = false;
   hasLoadedModules = false;
   hasLoadedProgress = false;
+  hasLoadedNotes = false;
 
   wiredNotesResult;
 
+  // Keep the notes editor height in sync when the template renders.
   renderedCallback() {
     const noteEditor = this.template.querySelector(".note-textarea");
     if (noteEditor) {
@@ -61,12 +64,15 @@ export default class CoSkillHubCourseDetail extends NavigationMixin(
     }
   }
 
+  // Resize the textarea to fit its current text without an inner scrollbar.
   resizeNoteEditor(editor) {
-    editor.style.height = "auto";
+    editor.style.height = "1px";
     editor.style.height = `${editor.scrollHeight}px`;
+    editor.style.overflowY = "hidden";
   }
 
   @wire(CurrentPageReference)
+  // Read the selected course ID from Experience Cloud page state.
   handlePageRef(pageRef) {
     const courseId =
       pageRef?.state?.c__courseId || pageRef?.state?.courseId || null;
@@ -78,6 +84,7 @@ export default class CoSkillHubCourseDetail extends NavigationMixin(
     }
   }
 
+  // Clear course-specific state before switching to another course.
   resetCourseData() {
     this.course = undefined;
     this.enrollment = undefined;
@@ -116,6 +123,7 @@ export default class CoSkillHubCourseDetail extends NavigationMixin(
     `,
     variables: "$profileVars"
   })
+  // Resolve the learner profile that owns course enrollments and notes.
   wiredProfile({ data, errors }) {
     try {
       if (data) {
@@ -184,6 +192,7 @@ export default class CoSkillHubCourseDetail extends NavigationMixin(
       }
     `
   })
+  // Load active course choices for the enrolled-course switcher.
   wiredAllCourses({ data, errors }) {
     try {
       if (data) {
@@ -246,6 +255,7 @@ export default class CoSkillHubCourseDetail extends NavigationMixin(
     `,
     variables: "$enrollmentsVars"
   })
+  // Load and deduplicate the current learner's course enrollments.
   wiredEnrollments({ data, errors }) {
     try {
       if (data) {
@@ -276,6 +286,7 @@ export default class CoSkillHubCourseDetail extends NavigationMixin(
     return { profileId: this.learnerProfileId };
   }
 
+  // Choose the URL course, or fall back to the learner's first enrollment.
   resolveDefaultCourse() {
     let nextCourseId = this.selectedCourseId;
     if (this.urlCourseId) {
@@ -297,6 +308,7 @@ export default class CoSkillHubCourseDetail extends NavigationMixin(
     }
   }
 
+  // Wait for every data set required to render the selected course page.
   get isInitialLoading() {
     return (
       !this.hasLoadedProfile ||
@@ -371,6 +383,7 @@ export default class CoSkillHubCourseDetail extends NavigationMixin(
     `,
     variables: "$courseVars"
   })
+  // Normalize the selected course record and choose its artwork.
   wiredCourse({ data, errors }) {
     try {
       if (data) {
@@ -455,6 +468,7 @@ export default class CoSkillHubCourseDetail extends NavigationMixin(
     `,
     variables: "$enrollmentVars"
   })
+  // Find this learner's enrollment for the selected course.
   wiredEnrollment({ data, errors }) {
     try {
       if (data) {
@@ -532,6 +546,7 @@ export default class CoSkillHubCourseDetail extends NavigationMixin(
     `,
     variables: "$courseVars"
   })
+  // Load the selected course's active modules in display order.
   wiredModules({ data, errors }) {
     try {
       if (data) {
@@ -584,6 +599,7 @@ export default class CoSkillHubCourseDetail extends NavigationMixin(
     `,
     variables: "$progressVars"
   })
+  // Load module completion records for the selected enrollment.
   wiredProgress({ data, errors }) {
     try {
       if (data) {
@@ -645,6 +661,7 @@ export default class CoSkillHubCourseDetail extends NavigationMixin(
     `,
     variables: "$profileVars"
   })
+  // Load the learner's notes, which are filtered to this course for display.
   wiredNotes(result) {
     this.wiredNotesResult = result;
     try {
@@ -663,9 +680,14 @@ export default class CoSkillHubCourseDetail extends NavigationMixin(
       }
     } catch (error) {
       this.errorMessage = error?.message || "Unable to load your notes.";
+    } finally {
+      if (result.data || result.errors?.length) {
+        this.hasLoadedNotes = true;
+      }
     }
   }
 
+  // Compute tab state, course metrics, module badges, and note form state.
   get isDetailsTab() {
     return this.activeTab === "details";
   }
@@ -719,6 +741,7 @@ export default class CoSkillHubCourseDetail extends NavigationMixin(
     );
   }
 
+  // Add progress labels and action states to each module for the template.
   get enrichedModules() {
     return this.modules.map((module) => {
       const progress = this.moduleProgress.find(
@@ -745,6 +768,39 @@ export default class CoSkillHubCourseDetail extends NavigationMixin(
     }));
   }
 
+  get hasAvailableNoteModules() {
+    return this.moduleOptions.length > 0;
+  }
+
+  get isNoteSaveDisabled() {
+    return this.isNoteActionInProgress || !this.hasAvailableNoteModules;
+  }
+
+  get isNoteActionInProgress() {
+    return this.isSavingNote || Boolean(this.deletingNoteId);
+  }
+
+  get noteFeedbackClass() {
+    return `note-feedback note-feedback-${this.noteFeedbackType}`;
+  }
+
+  get noteFeedbackRole() {
+    return this.noteFeedbackType === "error" ? "alert" : "status";
+  }
+
+  get noteActionLabel() {
+    return this.isSavingNote ? "Saving your note..." : "Deleting your note...";
+  }
+
+  get hasCourseNotes() {
+    return this.courseNotes.length > 0;
+  }
+
+  get showNotesEmptyState() {
+    return this.hasLoadedNotes && this.hasLoadedModules && !this.hasCourseNotes;
+  }
+
+  // Show only notes attached to modules in the selected course.
   get courseNotes() {
     const moduleIds = new Set(this.modules.map((module) => module.id));
     return this.notes
@@ -761,18 +817,12 @@ export default class CoSkillHubCourseDetail extends NavigationMixin(
 
   get noteSaveLabel() {
     if (this.isSavingNote) {
-      return "Saving...";
+      return "Saving note...";
     }
     return this.editingNoteId ? "Update Note" : "Save Note";
   }
 
-  get busyAlternativeText() {
-    if (this.isSavingNote) {
-      return "Saving note...";
-    }
-    return this.deletingNoteId ? "Deleting note..." : "Processing...";
-  }
-
+  // Page actions: return, switch courses, change tabs, and open a module.
   handleBackHome() {
     this[NavigationMixin.Navigate]({
       type: "comm__namedPage",
@@ -806,6 +856,7 @@ export default class CoSkillHubCourseDetail extends NavigationMixin(
     });
   }
 
+  // Keep note form values current and resize the editor as text is entered.
   handleNoteModuleChange(event) {
     this.selectedModuleIdForNote = event.detail.value;
   }
@@ -820,10 +871,12 @@ export default class CoSkillHubCourseDetail extends NavigationMixin(
     this.resizeNoteEditor(noteEditor);
   }
 
+  // Load an existing note into the form or clear the current edit.
   handleEditNote(event) {
     const noteId = event.currentTarget.dataset.id;
     const note = this.notes.find((item) => item.id === noteId);
     if (note) {
+      this.noteFeedback = "";
       this.editingNoteId = note.id;
       this.noteTitle = note.title;
       this.noteContent = note.content;
@@ -837,13 +890,14 @@ export default class CoSkillHubCourseDetail extends NavigationMixin(
     this.noteContent = "";
   }
 
+  // Validate and create/update a note, then refresh the saved-note list.
   async handleSaveNote() {
     const noteTitle =
-      this.template.querySelector("lightning-input")?.value ?? this.noteTitle;
+      this.template.querySelector("[data-note-title]")?.value ?? this.noteTitle;
     const noteContent =
       this.template.querySelector(".note-textarea")?.value ?? this.noteContent;
     const moduleId =
-      this.template.querySelector("lightning-combobox")?.value ??
+      this.template.querySelector("[data-note-module]")?.value ??
       this.selectedModuleIdForNote;
 
     if (
@@ -852,7 +906,8 @@ export default class CoSkillHubCourseDetail extends NavigationMixin(
       !moduleId ||
       !this.learnerProfileId
     ) {
-      this.errorMessage =
+      this.noteFeedbackType = "error";
+      this.noteFeedback =
         "Please select a module and enter both a title and note content.";
       return;
     }
@@ -860,8 +915,8 @@ export default class CoSkillHubCourseDetail extends NavigationMixin(
     this.noteTitle = noteTitle;
     this.noteContent = noteContent;
     this.selectedModuleIdForNote = moduleId;
-    this.errorMessage = "";
-    this.isBusy = true;
+    const wasEditing = Boolean(this.editingNoteId);
+    this.noteFeedback = "";
     this.isSavingNote = true;
     try {
       let savedNote;
@@ -909,41 +964,52 @@ export default class CoSkillHubCourseDetail extends NavigationMixin(
           notifyRecordUpdateAvailable([{ recordId: savedNote.id }]),
           refreshGraphQL(this.wiredNotesResult)
         ]);
+        this.noteFeedbackType = "success";
+        this.noteFeedback = wasEditing
+          ? "Your note was updated."
+          : "Your note was saved.";
       } catch (refreshError) {
-        this.errorMessage =
+        this.noteFeedbackType = "warning";
+        this.noteFeedback =
           refreshError?.body?.message ||
-          "The note was saved, but the notes list could not refresh.";
+          `Your note was ${wasEditing ? "updated" : "saved"}, but the notes list could not refresh.`;
       }
     } catch (error) {
-      this.errorMessage =
+      this.noteFeedbackType = "error";
+      this.noteFeedback =
         error?.body?.message || error?.message || "Unable to save note.";
     } finally {
       this.isSavingNote = false;
-      this.isBusy = false;
     }
   }
 
+  // Delete the selected note and refresh the list with user feedback.
   async handleDeleteNote(event) {
     const noteId = event.currentTarget.dataset.id;
-    this.errorMessage = "";
+    this.noteFeedback = "";
     this.deletingNoteId = noteId;
-    this.isBusy = true;
     try {
       await deleteRecord(noteId);
       this.notes = this.notes.filter((note) => note.id !== noteId);
       try {
-        await refreshGraphQL(this.wiredNotesResult);
+        await Promise.all([
+          notifyRecordUpdateAvailable([{ recordId: noteId }]),
+          refreshGraphQL(this.wiredNotesResult)
+        ]);
+        this.noteFeedbackType = "success";
+        this.noteFeedback = "Your note was deleted.";
       } catch (refreshError) {
-        this.errorMessage =
+        this.noteFeedbackType = "warning";
+        this.noteFeedback =
           refreshError?.body?.message ||
-          "The note was deleted, but the notes list could not refresh.";
+          "Your note was deleted, but the notes list could not refresh.";
       }
     } catch (error) {
-      this.errorMessage =
+      this.noteFeedbackType = "error";
+      this.noteFeedback =
         error?.body?.message || error?.message || "Unable to delete note.";
     } finally {
       this.deletingNoteId = null;
-      this.isBusy = false;
     }
   }
 }

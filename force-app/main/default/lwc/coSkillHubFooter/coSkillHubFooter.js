@@ -7,6 +7,7 @@ export default class CoSkillHubFooter extends NavigationMixin(
 ) {
   brandLogoUrl = CO_SKILL_HUB_BRAND_LOGO;
 
+  // Footer links navigate to the corresponding Experience Cloud named pages.
   handleGoHome() {
     this[NavigationMixin.Navigate]({
       type: "comm__namedPage",
@@ -14,6 +15,7 @@ export default class CoSkillHubFooter extends NavigationMixin(
     });
   }
 
+  // Open the learner's enrolled-course dashboard.
   handleGoMyLearning() {
     this[NavigationMixin.Navigate]({
       type: "comm__namedPage",
@@ -21,6 +23,7 @@ export default class CoSkillHubFooter extends NavigationMixin(
     });
   }
 
+  // Open the learner's profile and learning summary.
   handleGoProfile() {
     this[NavigationMixin.Navigate]({
       type: "comm__namedPage",

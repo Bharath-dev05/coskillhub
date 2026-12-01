@@ -7,6 +7,7 @@ import { deduplicateEnrollments } from "c/coSkillHubEnrollmentUtils";
 export default class CoSkillHubMyLearning extends NavigationMixin(
   LightningElement
 ) {
+  // Track the learner's courses and the selected status filter.
   userId = USER_ID;
   learnerProfileId;
   courses = [];
@@ -17,6 +18,7 @@ export default class CoSkillHubMyLearning extends NavigationMixin(
   hasLoadedCourses = false;
   hasLoadedEnrollments = false;
 
+  // Resolve the current user's LMS learner profile.
   @wire(graphql, {
     query: gql`
       query GetLearnerProfileByOwner($userId: ID!) {
@@ -70,6 +72,7 @@ export default class CoSkillHubMyLearning extends NavigationMixin(
     return { userId: this.userId };
   }
 
+  // Load active course details used to build the enrolled-course cards.
   @wire(graphql, {
     query: gql`
       query GetAllCourses {
@@ -125,6 +128,7 @@ export default class CoSkillHubMyLearning extends NavigationMixin(
     }
   }
 
+  // Load this learner's enrollments and deduplicate them by course.
   @wire(graphql, {
     query: gql`
       query GetMyEnrollments($profileId: ID) {
@@ -187,6 +191,7 @@ export default class CoSkillHubMyLearning extends NavigationMixin(
     return { profileId: this.learnerProfileId };
   }
 
+  // Build course cards, apply the selected status filter, and style its tabs.
   get isInitialLoading() {
     return (
       !this.hasLoadedProfile ||
@@ -250,6 +255,7 @@ export default class CoSkillHubMyLearning extends NavigationMixin(
     return this.filterTab === "COMPLETED" ? "f-btn active" : "f-btn";
   }
 
+  // Respond to status filters and navigate to a course or the catalog.
   handleFilter(event) {
     this.filterTab = event.currentTarget.dataset.filter;
   }

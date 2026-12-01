@@ -1,5 +1,6 @@
 <template>
   <div class="slds-p-around_large">
+    <!-- Load learner and catalog records before showing either portal view. -->
     <template if:true={isInitialLoading}>
       <lightning-spinner
         alternative-text="Loading your learning portal..."
@@ -8,6 +9,7 @@
     </template>
 
     <template if:false={isInitialLoading}>
+      <!-- Indicate record creation and progress updates in progress. -->
       <template if:true={isBusy}>
         <lightning-spinner
           alternative-text="Saving..."
@@ -15,6 +17,7 @@
         ></lightning-spinner>
       </template>
 
+      <!-- Keep data and action failures visible above the current view. -->
       <template if:true={errorMessage}>
         <div
           class="slds-notify slds-notify_alert slds-alert_error slds-m-bottom_medium"
@@ -24,6 +27,7 @@
         </div>
       </template>
 
+      <!-- Selected-course workspace: progress, module list, lesson, and notes. -->
       <template if:true={selectedCourse}>
         <div
           class="slds-grid slds-grid_align-spread slds-grid_vertical-align-center slds-m-bottom_medium"
@@ -50,6 +54,7 @@
 
         <template if:false={isCourseContentLoading}>
           <div class="slds-grid slds-wrap slds-gutters">
+            <!-- Course modules and their completion state. -->
             <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3">
               <div class="slds-card slds-p-around_medium">
                 <h2 class="slds-text-heading_small slds-m-bottom_small">
@@ -76,6 +81,7 @@
             </div>
 
             <div class="slds-col slds-size_1-of-1 slds-medium-size_2-of-3">
+              <!-- Show the selected lesson and allow the learner to complete it. -->
               <template if:true={selectedModule}>
                 <article
                   class="slds-card slds-p-around_large slds-m-bottom_medium"
@@ -113,6 +119,7 @@
                   </template>
                 </article>
 
+                <!-- Create and review private notes for the selected module. -->
                 <article class="slds-card slds-p-around_medium">
                   <h3 class="slds-text-heading_small slds-m-bottom_small">
                     My Module Notes
@@ -165,6 +172,7 @@
         </template>
       </template>
 
+      <!-- Catalog view shown when no course is selected. -->
       <template if:false={selectedCourse}>
         <div
           class="slds-grid slds-wrap slds-grid_align-spread slds-grid_vertical-align-center slds-m-bottom_medium"

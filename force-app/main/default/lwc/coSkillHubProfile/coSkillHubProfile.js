@@ -9,6 +9,7 @@ import USER_PHONE_FIELD from "@salesforce/schema/User.Phone";
 import { deduplicateEnrollments } from "c/coSkillHubEnrollmentUtils";
 
 export default class CoSkillHubProfile extends LightningElement {
+  // Keep the account, learning totals, and quiz history displayed on the page.
   userId = USER_ID;
   learnerProfileId;
   learnerProfileName = "";
@@ -20,6 +21,7 @@ export default class CoSkillHubProfile extends LightningElement {
   hasLoadedEnrollments = false;
   hasLoadedAttempts = false;
 
+  // Read standard Salesforce account fields for the personal-details panel.
   @wire(getRecord, {
     recordId: "$userId",
     fields: [USER_NAME_FIELD, USER_EMAIL_FIELD, USER_PHONE_FIELD]
@@ -33,6 +35,7 @@ export default class CoSkillHubProfile extends LightningElement {
 
   userRecord;
 
+  // Expose safe display values from the loaded Salesforce user record.
   get fullName() {
     return getFieldValue(this.userRecord.data, USER_NAME_FIELD) || "Learner";
   }
@@ -47,6 +50,7 @@ export default class CoSkillHubProfile extends LightningElement {
     );
   }
 
+  // Resolve the LMS learner profile associated with the signed-in user.
   @wire(graphql, {
     query: gql`
       query GetLearnerProfileByOwner($userId: ID!) {
@@ -104,6 +108,7 @@ export default class CoSkillHubProfile extends LightningElement {
     return { userId: this.userId };
   }
 
+  // Load enrollments for course totals, completion, and earned points.
   @wire(graphql, {
     query: gql`
       query GetEnrollments($profileId: ID) {
@@ -170,6 +175,7 @@ export default class CoSkillHubProfile extends LightningElement {
     return { profileId: this.learnerProfileId };
   }
 
+  // Load recent quiz attempts and normalize their result/status for display.
   @wire(graphql, {
     query: gql`
       query GetQuizHistory($profileId: ID) {
@@ -276,6 +282,7 @@ export default class CoSkillHubProfile extends LightningElement {
     return { profileId: this.learnerProfileId };
   }
 
+  // Calculate the profile summary cards and quiz-history empty state.
   get isInitialLoading() {
     return (
       !this.hasLoadedUserRecord ||
@@ -321,6 +328,7 @@ export default class CoSkillHubProfile extends LightningElement {
     return this.quizAttempts.length > 0;
   }
 
+  // End the Salesforce session and return the learner to the site.
   handleLogout() {
     const sitePrefix = basePath.replace(/\/s$/i, "");
     window.location.href = `${sitePrefix}/secur/logout.jsp`;

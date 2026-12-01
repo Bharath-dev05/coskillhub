@@ -9,6 +9,7 @@ import USER_ID from "@salesforce/user/Id";
 import { deduplicateEnrollments } from "c/coSkillHubEnrollmentUtils";
 
 export default class CoSkillHubPortal extends LightningElement {
+  // Store catalog, enrollment, module, progress, and note state for this view.
   userId = USER_ID;
   learnerProfileId;
   courses = [];
@@ -35,6 +36,7 @@ export default class CoSkillHubPortal extends LightningElement {
   wiredProgressResult;
   wiredNotesResult;
 
+  // Resolve the learner profile used to scope all learner-specific records.
   @wire(graphql, {
     query: gql`
       query GetLearnerProfileByOwner($userId: ID!) {
@@ -82,6 +84,7 @@ export default class CoSkillHubPortal extends LightningElement {
     return { userId: this.userId };
   }
 
+  // Load active course catalog data for browsing and course selection.
   @wire(graphql, {
     query: gql`
       query GetCourses {
@@ -144,6 +147,7 @@ export default class CoSkillHubPortal extends LightningElement {
     }
   }
 
+  // Load enrollments and keep only one preferred record per course.
   @wire(graphql, {
     query: gql`
       query GetEnrollments($profileId: ID) {
@@ -213,6 +217,7 @@ export default class CoSkillHubPortal extends LightningElement {
     return Boolean(this.selectedCourse) && !this.hasLoadedModules;
   }
 
+  // Load modules for the selected course and select the first by default.
   @wire(graphql, {
     query: gql`
       query GetCourseModules($courseId: ID) {
@@ -287,6 +292,7 @@ export default class CoSkillHubPortal extends LightningElement {
     };
   }
 
+  // Read completion state for the active enrollment.
   @wire(graphql, {
     query: gql`
       query GetModuleProgress($enrollmentId: ID) {
@@ -338,6 +344,7 @@ export default class CoSkillHubPortal extends LightningElement {
     };
   }
 
+  // Load private notes for the current learner and selected module.
   @wire(graphql, {
     query: gql`
       query GetModuleNotes($profileId: ID, $moduleId: ID) {
@@ -394,6 +401,7 @@ export default class CoSkillHubPortal extends LightningElement {
     };
   }
 
+  // Build catalog, enrollment, module, and completion values for the template.
   get enrichedCourses() {
     return this.courses
       .filter(
@@ -479,6 +487,7 @@ export default class CoSkillHubPortal extends LightningElement {
     return this.isBusy || this.isCurrentModuleCompleted;
   }
 
+  // Catalog and course-selection actions, including creating an enrollment.
   handleCategoryFilter(event) {
     this.selectedCategory = event.currentTarget.dataset.category;
   }
@@ -534,6 +543,7 @@ export default class CoSkillHubPortal extends LightningElement {
     this.selectedModule = this.modules.find((module) => module.id === moduleId);
   }
 
+  // Save module completion, then recalculate and refresh course progress.
   async handleCompleteModule() {
     if (this.isBusy || this.isCurrentModuleCompleted) return;
     if (!this.selectedModule || !this.activeEnrollment) {
@@ -616,6 +626,7 @@ export default class CoSkillHubPortal extends LightningElement {
     }
   }
 
+  // Capture note form input and persist learner notes through UI Record API.
   handleNoteTitleChange(event) {
     this.newNoteTitle = event.target.value;
   }

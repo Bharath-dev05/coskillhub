@@ -1,3 +1,4 @@
+// Rank duplicate enrollments by completion, completed status, points, and date.
 function getEnrollmentRank(enrollment) {
   const completion = Number(enrollment.completion) || 0;
   const completed =
@@ -8,6 +9,7 @@ function getEnrollmentRank(enrollment) {
   return [completion, completed, points, enrolledDate];
 }
 
+// Prefer the candidate with the stronger rank; ties keep the existing record.
 function isPreferredEnrollment(candidate, current) {
   const candidateRank = getEnrollmentRank(candidate);
   const currentRank = getEnrollmentRank(current);
@@ -21,6 +23,7 @@ function isPreferredEnrollment(candidate, current) {
   return false;
 }
 
+// Keep the best enrollment per course and preserve records without a course link.
 export function deduplicateEnrollments(enrollments) {
   const bestByCourse = new Map();
   const enrollmentsWithoutCourse = [];

@@ -1,5 +1,6 @@
 <template>
   <div class="prof-wrapper">
+    <!-- Wait until account, learner profile, enrollment, and quiz data are ready. -->
     <template if:true={isInitialLoading}>
       <div class="profile-loading" role="status">
         <lightning-spinner
@@ -11,10 +12,12 @@
     </template>
 
     <template if:false={isInitialLoading}>
+      <!-- Keep profile-loading errors visible to the learner. -->
       <template if:true={errorMessage}>
         <p class="err-msg" role="alert">{errorMessage}</p>
       </template>
 
+      <!-- Page title and sign-out action. -->
       <header class="profile-page-banner">
         <div>
           <span class="profile-eyebrow">LEARNER ACCOUNT</span>
@@ -33,6 +36,7 @@
       </header>
 
       <div class="profile-layout">
+        <!-- Sidebar identity and in-page links to profile sections. -->
         <aside class="profile-sidebar">
           <div class="profile-identity">
             <span class="profile-avatar">
@@ -76,6 +80,7 @@
         </aside>
 
         <div class="profile-main">
+          <!-- Read-only Salesforce user and LMS learner-profile details. -->
           <section
             class="settings-card"
             id="personal-details"
@@ -117,6 +122,7 @@
             </dl>
           </section>
 
+          <!-- Aggregated enrollment, completion, points, and quiz-score KPIs. -->
           <section
             class="settings-card"
             id="learning-overview"
@@ -180,6 +186,7 @@
             </div>
           </section>
 
+          <!-- Recent quiz attempts with score and evaluation status. -->
           <section class="history-card" id="quiz-history">
             <div class="settings-card-heading">
               <div>

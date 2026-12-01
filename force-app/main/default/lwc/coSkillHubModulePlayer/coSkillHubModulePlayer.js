@@ -16,6 +16,7 @@ const DEFAULT_YOUTUBE_EMBED_URL =
 export default class CoSkillHubModulePlayer extends NavigationMixin(
   LightningElement
 ) {
+  // Track route IDs, learner records, quiz state, notes, and pending actions.
   userId = USER_ID;
   courseId = null;
   moduleId = null;
@@ -61,6 +62,7 @@ export default class CoSkillHubModulePlayer extends NavigationMixin(
   wiredEnrollmentResult;
 
   @wire(CurrentPageReference)
+  // Reset module-specific state whenever navigation selects another module.
   handlePageRef(pageRef) {
     const state = pageRef?.state;
     if (!state) {
@@ -104,6 +106,7 @@ export default class CoSkillHubModulePlayer extends NavigationMixin(
     }
   }
 
+  // Manage consistent, accessible success and error messages.
   clearAlerts() {
     this.toastMessage = "";
     this.toastType = "";
@@ -160,6 +163,7 @@ export default class CoSkillHubModulePlayer extends NavigationMixin(
     `,
     variables: "$profileVars"
   })
+  // Resolve the signed-in learner's LMS profile.
   wiredProfile({ data, errors }) {
     try {
       if (data) {
@@ -202,6 +206,7 @@ export default class CoSkillHubModulePlayer extends NavigationMixin(
     `,
     variables: "$moduleLookupVars"
   })
+  // Look up a module's parent course when the URL contains no course ID.
   wiredSingleModule({ data, errors }) {
     try {
       if (data) {
@@ -271,6 +276,7 @@ export default class CoSkillHubModulePlayer extends NavigationMixin(
     `,
     variables: "$courseVars"
   })
+  // Load ordered active modules and their lesson content.
   wiredModules({ data, errors }) {
     try {
       if (data) {
@@ -340,6 +346,7 @@ export default class CoSkillHubModulePlayer extends NavigationMixin(
     `,
     variables: "$enrollmentVars"
   })
+  // Load the learner's enrollment for the current course.
   wiredEnrollment(result) {
     this.wiredEnrollmentResult = result;
     const { data, errors } = result;
@@ -404,6 +411,7 @@ export default class CoSkillHubModulePlayer extends NavigationMixin(
     `,
     variables: "$progressVars"
   })
+  // Load completion status for modules in the active enrollment.
   wiredProgress(result) {
     this.wiredProgressResult = result;
     try {
@@ -460,6 +468,7 @@ export default class CoSkillHubModulePlayer extends NavigationMixin(
     `,
     variables: "$noteVars"
   })
+  // Load the learner's private notes for the current module.
   wiredNotes(result) {
     this.wiredNotesResult = result;
     try {
@@ -522,6 +531,7 @@ export default class CoSkillHubModulePlayer extends NavigationMixin(
     `,
     variables: "$moduleVars"
   })
+  // Load the active quiz and passing threshold for the current module.
   wiredQuiz({ data, errors }) {
     try {
       if (data) {
@@ -608,6 +618,7 @@ export default class CoSkillHubModulePlayer extends NavigationMixin(
     `,
     variables: "$quizVars"
   })
+  // Load active question text and options; correct keys stay server-side.
   wiredQuestions({ data, errors }) {
     try {
       if (data) {
@@ -693,6 +704,7 @@ export default class CoSkillHubModulePlayer extends NavigationMixin(
     `,
     variables: "$attemptVars"
   })
+  // Find the learner's latest attempt to lock repeat submissions or show results.
   wiredAttempts(result) {
     this.wiredAttemptsResult = result;
     try {
@@ -772,6 +784,7 @@ export default class CoSkillHubModulePlayer extends NavigationMixin(
     `,
     variables: "$responseVars"
   })
+  // Load graded responses and answer keys for the post-submission review.
   wiredResponses(result) {
     this.wiredResponsesResult = result;
     try {
@@ -804,6 +817,7 @@ export default class CoSkillHubModulePlayer extends NavigationMixin(
     }
   }
 
+  // Supply wire variables and derive loading, review, and navigation state.
   get responseVars() {
     return { attemptId: this.latestAttempt?.id || null };
   }
@@ -959,6 +973,7 @@ export default class CoSkillHubModulePlayer extends NavigationMixin(
     return this.quizReviewRows.length > 0;
   }
 
+  // Convert supported HTTPS YouTube URLs into safe embed URLs.
   toEmbedUrl(rawUrl) {
     if (!rawUrl) {
       return null;
@@ -1016,6 +1031,7 @@ export default class CoSkillHubModulePlayer extends NavigationMixin(
     return embedUrl.href;
   }
 
+  // Accept only well-formed HTTPS image URLs for lesson content.
   toOnlineImageUrl(rawUrl) {
     if (!rawUrl) {
       return null;
@@ -1033,6 +1049,7 @@ export default class CoSkillHubModulePlayer extends NavigationMixin(
     return this.toEmbedUrl(this.currentModule?.videoUrl);
   }
 
+  // Split rich lesson content into text, image, and video blocks for rendering.
   get lessonContentBlocks() {
     const raw = this.currentModule?.content || "";
     if (!raw.trim()) {
@@ -1125,6 +1142,7 @@ export default class CoSkillHubModulePlayer extends NavigationMixin(
     });
   }
 
+  // Build module sidebar state and current-question display data.
   get currentModuleIndex() {
     return this.modules.findIndex((module) => module.id === this.moduleId);
   }
@@ -1208,6 +1226,7 @@ export default class CoSkillHubModulePlayer extends NavigationMixin(
     );
   }
 
+  // Return to the course overview while retaining the course ID in page state.
   handleBackToCourse() {
     this[NavigationMixin.Navigate]({
       type: "comm__namedPage",
@@ -1216,6 +1235,7 @@ export default class CoSkillHubModulePlayer extends NavigationMixin(
     });
   }
 
+  // Switch modules from the sidebar or move to the previous/next lesson.
   handleSwitchModule(event) {
     const moduleId = event.currentTarget.dataset.id;
     this.navigateToModule(moduleId);
@@ -1244,6 +1264,7 @@ export default class CoSkillHubModulePlayer extends NavigationMixin(
     });
   }
 
+  // Reuse an existing enrollment or create one before saving progress.
   async ensureEnrollment() {
     if (this.enrollment?.id) {
       return this.enrollment.id;
@@ -1291,6 +1312,7 @@ export default class CoSkillHubModulePlayer extends NavigationMixin(
     return newEnrollment.id;
   }
 
+  // Save module completion and recalculate the enrollment's course progress.
   async handleMarkComplete() {
     this.clearAlerts();
     if (!this.learnerProfileId || !this.moduleId) {
@@ -1437,6 +1459,7 @@ export default class CoSkillHubModulePlayer extends NavigationMixin(
     }
   }
 
+  // Keep quiz answers in local state while the learner navigates questions.
   handleSelectOption(event) {
     if (
       !this.currentQuestion ||
@@ -1466,6 +1489,7 @@ export default class CoSkillHubModulePlayer extends NavigationMixin(
     }
   }
 
+  // Create the attempt and responses, then submit the attempt to the grading Flow.
   async handleSubmitQuiz() {
     if (!this.quiz || !this.questions.length) {
       this.showError(null, "Quiz information is missing.");
@@ -1595,6 +1619,7 @@ export default class CoSkillHubModulePlayer extends NavigationMixin(
     }
   }
 
+  // Capture private note text and persist it through Lightning Data Service.
   handleNoteTitle(event) {
     this.noteTitle = event.target.value;
   }
@@ -1649,6 +1674,7 @@ export default class CoSkillHubModulePlayer extends NavigationMixin(
     }
   }
 
+  // Delete a private note and refresh the module's note list.
   async handleRemoveNote(event) {
     const noteId = event.currentTarget.dataset.id;
     if (!noteId) {

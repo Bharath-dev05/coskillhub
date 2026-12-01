@@ -1,5 +1,6 @@
 <template>
   <div class="page-wrapper">
+    <!-- Show a page-level spinner until profile, course, and enrollment data resolve. -->
     <template if:true={isInitialLoading}>
       <div class="home-loading" role="status">
         <lightning-spinner
@@ -11,6 +12,7 @@
     </template>
 
     <template if:false={isInitialLoading}>
+      <!-- Indicate which course is currently being enrolled in. -->
       <template if:true={isEnrolling}>
         <lightning-spinner
           alternative-text="Enrolling in course..."
@@ -18,10 +20,12 @@
         ></lightning-spinner>
       </template>
 
+      <!-- Surface data-loading and enrollment errors accessibly. -->
       <template if:true={errorMessage}>
         <div class="error-banner" role="alert">{errorMessage}</div>
       </template>
 
+      <!-- Welcome banner and summary KPIs for the learner's dashboard. -->
       <section class="hero-card">
         <div class="hero-content">
           <span class="hero-badge">CO SKILL HUB • WORKSPACE</span>
@@ -110,6 +114,7 @@
         </div>
       </section>
 
+      <!-- Let returning learners continue an existing course quickly. -->
       <template if:true={hasContinueLearning}>
         <section class="section-block">
           <div class="section-head">
@@ -151,6 +156,7 @@
         </section>
       </template>
 
+      <!-- Search and filter the active course catalog. -->
       <div class="dashboard-sections">
         <div class="catalog-anchor">
           <section class="catalog-column">
@@ -230,6 +236,7 @@
           </section>
         </div>
 
+        <!-- This leaderboard is demonstration data, not a live ranking. -->
         <section
           class="leaderboard-section"
           aria-labelledby="leaderboard-title"

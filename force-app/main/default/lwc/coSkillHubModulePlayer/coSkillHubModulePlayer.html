@@ -1,5 +1,6 @@
 <template>
   <div class="player-wrapper">
+    <!-- Overlay long-running progress, quiz, and note actions. -->
     <template if:true={isBusy}>
       <div class="action-loading" role="status" aria-live="polite">
         <span class="action-loader" aria-hidden="true"></span>
@@ -7,6 +8,7 @@
       </div>
     </template>
 
+    <!-- Return to the course overview. -->
     <div class="top-bar">
       <button class="back-link" onclick={handleBackToCourse}>
         <lightning-icon
@@ -19,6 +21,7 @@
       </button>
     </div>
 
+    <!-- Display dismissible success and error feedback. -->
     <template if:true={toastMessage}>
       <div class={toastClass} role={toastRole}>
         <lightning-icon
@@ -42,6 +45,7 @@
       </div>
     </template>
 
+    <!-- Loading state while module and course data are being resolved. -->
     <template if:true={isInitialLoading}>
       <div class="initial-loading" role="status" aria-live="polite">
         <div class="loading-emblem" aria-hidden="true">
@@ -57,6 +61,7 @@
 
     <template if:false={isInitialLoading}>
       <div class="player-layout">
+        <!-- Navigate among the course's modules and show completed modules. -->
         <aside class="sidebar-panel">
           <h3 class="sidebar-heading">Modules</h3>
           <template for:each={sidebarModules} for:item="module">
@@ -87,6 +92,7 @@
 
         <main class="content-panel">
           <template if:true={currentModule}>
+            <!-- Lesson content, optional media/resources, and completion controls. -->
             <article class="lesson-card">
               <div class="lesson-head">
                 <div>
@@ -215,6 +221,7 @@
               </div>
             </article>
 
+            <!-- Quiz loading state and the quiz/review interface. -->
             <template if:true={isQuizLoading}>
               <article class="quiz-card quiz-loading" role="status">
                 <span class="action-loader" aria-hidden="true"></span>
@@ -258,6 +265,7 @@
                 </template>
 
                 <template if:true={isQuizReviewVisible}>
+                  <!-- Show the evaluated score and each submitted/correct answer. -->
                   <section class="quiz-review">
                     <div class="review-summary">
                       <div>
@@ -326,6 +334,7 @@
                 </template>
 
                 <template if:true={showQuizQuestions}>
+                  <!-- Collect one answer per question before final submission. -->
                   <template if:true={currentQuestion}>
                     <div class="question-box">
                       <span class="q-counter"
@@ -388,6 +397,7 @@
               </article>
             </template>
 
+            <!-- Private notes attached to this learner and module. -->
             <article class="notes-card">
               <h3>My Private Notes for This Module</h3>
               <div class="note-inputs">
@@ -430,6 +440,7 @@
               </div>
             </article>
           </template>
+          <!-- Explain when the requested module record is unavailable. -->
           <template if:false={currentModule}>
             <div class="module-empty-state" role="status">
               Module content is unavailable. Check the link or try again later.

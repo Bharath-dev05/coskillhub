@@ -1,7 +1,9 @@
 <template>
+  <!-- Do not render learner navigation for unauthenticated guest users. -->
   <template if:true={isAuthenticatedUser}>
     <nav class="top-nav">
       <div class="nav-container">
+        <!-- Brand mark links back to the Home page. -->
         <div class="brand-box" onclick={handleNavHome}>
           <img class="brand-logo" src={brandLogoUrl} alt="Cloud Odyssey" />
           <div class="brand-text">
@@ -9,6 +11,7 @@
           </div>
         </div>
 
+        <!-- Main page links; the active route is styled by the component. -->
         <div class="nav-links">
           <button class={homeClass} onclick={handleNavHome}>Home</button>
           <button class={coursesClass} onclick={handleNavCourses}>
@@ -22,6 +25,7 @@
           </button>
         </div>
 
+        <!-- Signed-in learner identity and logout action. -->
         <div class="nav-right">
           <button
             class="user-chip"
