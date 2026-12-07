@@ -130,11 +130,17 @@
                   <span class={item.statusClass}> {item.statusLabel} </span>
                 </div>
                 <h3 class="course-name">{item.name}</h3>
-                <p class="progress-meta">
-                  {item.moduleRatio} • {item.completion}%
-                </p>
-                <div class="track-bar">
-                  <div class="track-fill" style={item.progressStyle}></div>
+                <div class="continue-progress">
+                  <span class="progress-meta">{item.moduleRatio}</span>
+                  <div class="progress-ring">
+                    <lightning-progress-ring
+                      value={item.completion}
+                      size="small"
+                      variant="base"
+                      alternative-text="Course progress"
+                    ></lightning-progress-ring>
+                    <span class="pct-label">{item.completion}%</span>
+                  </div>
                 </div>
                 <button
                   class="btn-continue full"
@@ -184,6 +190,12 @@
                   data-value={pill.value}
                   onclick={handleCategoryClick}
                 >
+                  <lightning-icon
+                    icon-name="utility:topic"
+                    size="x-small"
+                    alternative-text=""
+                    class="pill-icon"
+                  ></lightning-icon>
                   {pill.label}
                 </button>
               </template>
@@ -199,7 +211,15 @@
                     <template if:false={course.imageUrl}>
                       <div class="thumb-gradient">{course.categoryLabel}</div>
                     </template>
-                    <span class="thumb-badge"> {course.categoryLabel} </span>
+                    <span class="thumb-badge">
+                      <lightning-icon
+                        icon-name="utility:topic"
+                        size="xx-small"
+                        alternative-text=""
+                        class="badge-icon"
+                      ></lightning-icon>
+                      {course.categoryLabel}
+                    </span>
                   </div>
 
                   <div class="card-content">
@@ -208,13 +228,16 @@
 
                     <template if:true={course.isEnrolled}>
                       <div class="mini-bar-wrap">
-                        <div class="track-bar">
-                          <div
-                            class="track-fill"
-                            style={course.progressStyle}
-                          ></div>
+                        <div class="progress-ring">
+                          <lightning-progress-ring
+                            value={course.progress}
+                            size="small"
+                            variant="base"
+                            alternative-text="Course progress"
+                          ></lightning-progress-ring>
+                          <span class="pct-label">{course.progress}%</span>
                         </div>
-                        <span class="pct-label"> {course.progress}% </span>
+                        <span class="progress-caption">course progress</span>
                       </div>
                     </template>
 
